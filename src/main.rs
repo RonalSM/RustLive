@@ -20,6 +20,7 @@ mod logging;
 mod obs_import;
 mod report;
 mod selftest;
+mod tts;
 mod twitch;
 mod update;
 mod youtube;

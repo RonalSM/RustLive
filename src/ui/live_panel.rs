@@ -6,7 +6,7 @@ use super::main_view::MainView;
 use super::twitch::{Twitch, languages, lucide};
 use super::youtube::YouTube;
 use super::kick::Kick;
-use super::stream_info::{KickInfo, YouTubeInfo};
+use super::stream_info::{KickInfo, SharedStreamInfo, YouTubeInfo, truncate_chars};
 use super::{AppIcon, palette};
 use crate::config::Platform;
 use crate::i18n::tr;
@@ -78,6 +78,12 @@ fn session_expired() -> &'static str {
     tr("Sesión caducada: vuelve a conectar en Ajustes → Emisión", "Session expired: reconnect in Settings → Stream")
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InfoSection {
+    All,
+    Platform(Platform),
+}
+
 pub struct LivePanel {
     main: Entity<MainView>,
     chat: Entity<Chat>,
@@ -86,14 +92,22 @@ pub struct LivePanel {
     kick: Entity<Kick>,
     youtube_info: Entity<YouTubeInfo>,
     kick_info: Entity<KickInfo>,
-    /// Plataforma cuya información se edita en la pestaña «Información del stream».
-    info_platform: Platform,
+    /// Sección activa en la pestaña «Información del stream» (Todos o una plataforma).
+    info_section: InfoSection,
     tab: usize,
     target: SendTarget,
     message: Entity<InputState>,
     title: Entity<InputState>,
     category: Entity<InputState>,
     tags: Entity<InputState>,
+    all_title: Entity<InputState>,
+    all_category: Entity<InputState>,
+    all_tags: Entity<InputState>,
+    all_category_pick: Option<String>,
+    all_results: Vec<String>,
+    all_searching: bool,
+    all_search_seq: u64,
+    all_seeded: bool,
     language: String,
     /// Categoría elegida de la lista de resultados (la del canal al cargar).
     category_pick: Option<api::Category>,
@@ -102,6 +116,7 @@ pub struct LivePanel {
     search_seq: u64,
     loaded_revision: u64,
     form_error: Option<String>,
+    sync_status: Option<String>,
     /// Sugerencia de comando seleccionada y si el usuario cerró la lista (Esc).
     suggestion_ix: usize,
     suggestions_dismissed: bool,
@@ -131,6 +146,9 @@ impl LivePanel {
         let title = cx.new(|cx| InputState::new(window, cx).placeholder(title_hint));
         let category = cx.new(|cx| InputState::new(window, cx).placeholder(category_hint));
         let tags = cx.new(|cx| InputState::new(window, cx).placeholder(tags_hint));
+        let all_title = cx.new(|cx| InputState::new(window, cx).placeholder(title_hint));
+        let all_category = cx.new(|cx| InputState::new(window, cx).placeholder(category_hint));
+        let all_tags = cx.new(|cx| InputState::new(window, cx).placeholder(tags_hint));
         let _subs = vec![
             cx.observe(&chat, |_, _, cx| cx.notify()),
             cx.observe(&youtube, |_, _, cx| cx.notify()),
@@ -158,6 +176,17 @@ impl LivePanel {
                     cx.notify();
                 }
             }),
+            cx.subscribe_in(&all_category, window, |this: &mut Self, _, ev: &InputEvent, window, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    this.all_category_changed(window, cx);
+                }
+            }),
+            cx.subscribe_in(&all_title, window, |this: &mut Self, _, ev: &InputEvent, _, cx| {
+                if matches!(ev, InputEvent::Change) {
+                    this.sync_status = None;
+                    cx.notify();
+                }
+            }),
         ];
         let mut this = Self {
             main,
@@ -167,13 +196,21 @@ impl LivePanel {
             kick,
             youtube_info,
             kick_info,
-            info_platform: Platform::Twitch,
+            info_section: InfoSection::Platform(Platform::Twitch),
             tab: 0,
             target: SendTarget::All,
             message,
             title,
             category,
             tags,
+            all_title,
+            all_category,
+            all_tags,
+            all_category_pick: None,
+            all_results: Vec::new(),
+            all_searching: false,
+            all_search_seq: 0,
+            all_seeded: false,
             language: "es".into(),
             category_pick: None,
             results: Vec::new(),
@@ -181,6 +218,7 @@ impl LivePanel {
             search_seq: 0,
             loaded_revision: 0,
             form_error: None,
+            sync_status: None,
             suggestion_ix: 0,
             suggestions_dismissed: false,
             placeholders_english: crate::i18n::is_english(),
@@ -218,8 +256,18 @@ impl LivePanel {
             return;
         }
         self.placeholders_english = english;
-        let inputs = [&self.message, &self.title, &self.category, &self.tags];
-        for (input, text) in inputs.into_iter().zip(placeholders()) {
+        let inputs = [
+            &self.message,
+            &self.title,
+            &self.category,
+            &self.tags,
+            &self.all_title,
+            &self.all_category,
+            &self.all_tags,
+        ];
+        let hints = placeholders();
+        let mapped = [hints[0], hints[1], hints[2], hints[3], hints[1], hints[2], hints[3]];
+        for (input, text) in inputs.into_iter().zip(mapped) {
             input.update(cx, |s, cx| s.set_placeholder(text, window, cx));
         }
     }
@@ -341,6 +389,292 @@ impl LivePanel {
             Err(error) => self.form_error = Some(error),
         }
         cx.notify();
+    }
+
+    fn apply_shared_to_twitch(&mut self, shared: SharedStreamInfo, window: &mut Window, cx: &mut Context<Self>) {
+        if !shared.title.is_empty() {
+            let title = truncate_chars(&shared.title, 140);
+            self.title.update(cx, |s, cx| s.set_value(title, window, cx));
+        }
+        let tags = sanitize_twitch_tags(&shared.tags);
+        self.tags.update(cx, |s, cx| s.set_value(tags, window, cx));
+        if !shared.category.is_empty() && self.category_pick.as_ref().is_none_or(|c| !c.name.eq_ignore_ascii_case(&shared.category)) {
+            if let Some(search) = self.twitch.read(cx).search_categories(shared.category.clone()) {
+                let target_name = shared.category.clone();
+                cx.spawn_in(window, async move |this, cx| {
+                    let result = search.await;
+                    this.update_in(cx, |this, window, cx| {
+                        let matched = result.ok().and_then(|list| {
+                            list.iter()
+                                .find(|c| c.name.eq_ignore_ascii_case(&target_name))
+                                .cloned()
+                                .or_else(|| list.into_iter().next())
+                        });
+                        if let Some(cat) = matched {
+                            this.pick(cat, window, cx);
+                        } else {
+                            let fallback = this.category_pick.as_ref().map(|c| c.name.clone()).unwrap_or_default();
+                            this.category.update(cx, |s, cx| s.set_value(fallback, window, cx));
+                        }
+                        this.save(cx);
+                    })
+                    .ok();
+                })
+                .detach();
+                return;
+            }
+        }
+        if self.twitch.read(cx).channel.is_some() {
+            self.save(cx);
+        } else {
+            cx.notify();
+        }
+    }
+
+    fn seed_all_form(&mut self, platforms: &[Platform], window: &mut Window, cx: &mut Context<Self>) {
+        let Some(&first) = platforms.first() else { return };
+        let shared = match first {
+            Platform::Twitch => SharedStreamInfo {
+                title: self.title.read(cx).value().trim().to_string(),
+                tags: self.tags.read(cx).value().trim().to_string(),
+                category: self
+                    .category_pick
+                    .as_ref()
+                    .map(|c| c.name.clone())
+                    .unwrap_or_else(|| self.category.read(cx).value().trim().to_string()),
+            },
+            Platform::Kick => self.kick_info.read(cx).snapshot(cx),
+            Platform::YouTube => self.youtube_info.read(cx).snapshot(cx),
+            _ => SharedStreamInfo::default(),
+        };
+        self.all_title.update(cx, |s, cx| s.set_value(shared.title, window, cx));
+        self.all_tags.update(cx, |s, cx| s.set_value(shared.tags, window, cx));
+        self.all_category_pick = (!shared.category.is_empty()).then(|| shared.category.clone());
+        self.all_category.update(cx, |s, cx| s.set_value(shared.category, window, cx));
+        self.all_results.clear();
+        self.all_searching = false;
+        self.all_seeded = true;
+        self.sync_status = None;
+        cx.notify();
+    }
+
+    fn all_category_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let query = self.all_category.read(cx).value().trim().to_string();
+        if self.all_category_pick.as_deref() == Some(query.as_str()) {
+            return;
+        }
+        self.all_category_pick = None;
+        self.sync_status = None;
+        self.all_search_seq += 1;
+        let seq = self.all_search_seq;
+        let has_twitch = self.twitch.read(cx).user.is_some();
+        let has_kick = self.kick.read(cx).connected();
+        let min_chars = if has_twitch { 1 } else { 2 };
+        self.all_searching = query.chars().count() >= min_chars && (has_twitch || has_kick);
+        if !self.all_searching {
+            self.all_results.clear();
+            cx.notify();
+            return;
+        }
+        let twitch = self.twitch.clone();
+        let kick = self.kick.clone();
+        cx.spawn_in(window, async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(300)).await;
+            let search_twitch = this
+                .update(cx, |this, cx| {
+                    if this.all_search_seq == seq {
+                        twitch.read(cx).search_categories(query.clone())
+                    } else {
+                        None
+                    }
+                })
+                .ok()
+                .flatten();
+            let names: Vec<String> = if let Some(fut) = search_twitch {
+                fut.await.map(|v| v.into_iter().map(|c| c.name).collect()).unwrap_or_default()
+            } else {
+                let search_kick = this
+                    .update(cx, |this, cx| {
+                        if this.all_search_seq == seq {
+                            kick.read(cx).search_categories(query)
+                        } else {
+                            None
+                        }
+                    })
+                    .ok()
+                    .flatten();
+                if let Some(fut) = search_kick {
+                    fut.await.map(|v| v.into_iter().map(|c| c.name).collect()).unwrap_or_default()
+                } else {
+                    Vec::new()
+                }
+            };
+            this.update(cx, |this, cx| {
+                if this.all_search_seq != seq {
+                    return;
+                }
+                this.all_searching = false;
+                this.all_results = names;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn pick_all_category(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.all_search_seq += 1;
+        self.all_searching = false;
+        self.all_results.clear();
+        self.all_category_pick = Some(name.clone());
+        self.all_category.update(cx, |s, cx| s.set_value(name, window, cx));
+        self.sync_status = None;
+        cx.notify();
+    }
+
+    fn save_all(&mut self, platforms: Vec<Platform>, window: &mut Window, cx: &mut Context<Self>) {
+        let shared = SharedStreamInfo {
+            title: self.all_title.read(cx).value().trim().to_string(),
+            tags: self.all_tags.read(cx).value().trim().to_string(),
+            category: self
+                .all_category_pick
+                .clone()
+                .unwrap_or_else(|| self.all_category.read(cx).value().trim().to_string()),
+        };
+        if shared.title.is_empty() {
+            self.sync_status = Some(tr("El título no puede estar vacío.", "The title can't be empty.").into());
+            cx.notify();
+            return;
+        }
+        for &p in &platforms {
+            match p {
+                Platform::Twitch => self.apply_shared_to_twitch(shared.clone(), window, cx),
+                Platform::Kick => self.kick_info.update(cx, |k, cx| k.apply_shared(shared.clone(), window, cx)),
+                Platform::YouTube => self.youtube_info.update(cx, |y, cx| y.apply_shared(shared.clone(), window, cx)),
+                _ => {}
+            }
+        }
+        let names = platforms.iter().map(|p| p.label()).collect::<Vec<_>>().join(", ");
+        self.sync_status = Some(trf!("Actualizado en {names}", "Updated on {names}"));
+        cx.notify();
+    }
+
+    fn all_info_tab(&self, platforms: &[Platform], cx: &mut Context<Self>) -> Div {
+        let theme = cx.theme();
+        let muted = theme.muted_foreground;
+        let label = |text: &'static str| div().text_xs().font_semibold().text_color(muted).child(text);
+        let title_len = self.all_title.read(cx).value().chars().count();
+        let results = self.all_results.iter().enumerate().map(|(ix, name)| {
+            let name = name.clone();
+            div()
+                .id(("all-category", ix))
+                .px_2()
+                .py_1p5()
+                .rounded(theme.radius)
+                .text_sm()
+                .cursor_pointer()
+                .hover(|s| s.bg(palette::row_hover()))
+                .child(name.clone())
+                .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| this.pick_all_category(name.clone(), window, cx)))
+        });
+        let no_results =
+            !self.all_searching && self.all_results.is_empty() && self.all_category_pick.is_none() && {
+                !self.all_category.read(cx).value().trim().is_empty()
+            };
+        let body = v_flex()
+            .gap_4()
+            .p_3()
+            .child(
+                v_flex()
+                    .gap_1p5()
+                    .child(h_flex().justify_between().child(label(tr("TÍTULO", "TITLE"))).child(
+                        div().text_xs().text_color(muted).child(format!("{title_len}")),
+                    ))
+                    .child(Input::new(&self.all_title).small()),
+            )
+            .child(
+                v_flex()
+                    .gap_1p5()
+                    .child(label(tr("CATEGORÍA", "CATEGORY")))
+                    .child(Input::new(&self.all_category).small().prefix(lucide("search").small().text_color(muted)))
+                    .when(self.all_searching, |el| el.child(div().text_xs().text_color(muted).child(tr("Buscando…", "Searching…"))))
+                    .when(no_results, |el| el.child(div().text_xs().text_color(muted).child(tr("Sin resultados", "No results"))))
+                    .when(!self.all_results.is_empty(), |el| {
+                        el.child(
+                            v_flex()
+                                .p_1()
+                                .rounded(theme.radius)
+                                .border_1()
+                                .border_color(theme.border)
+                                .bg(theme.popover)
+                                .children(results),
+                        )
+                    }),
+            )
+            .child(
+                v_flex()
+                    .gap_1p5()
+                    .child(label(tr("ETIQUETAS", "TAGS")))
+                    .child(Input::new(&self.all_tags).small())
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(muted)
+                            .child(tr(
+                                "Se adaptan automáticamente a los límites de cada plataforma (Twitch, Kick, YouTube).",
+                                "Automatically adapted to each platform's limits (Twitch, Kick, YouTube).",
+                            )),
+                    ),
+            )
+            .when_some(self.sync_status.clone(), |el, msg| {
+                let is_err = msg == tr("El título no puede estar vacío.", "The title can't be empty.");
+                let color = if is_err { palette::live() } else { palette::ok() };
+                el.child(
+                    div()
+                        .px_3()
+                        .py_2()
+                        .rounded(theme.radius)
+                        .bg(color.opacity(0.12))
+                        .text_color(color)
+                        .text_xs()
+                        .child(msg),
+                )
+            });
+        let all_platforms = platforms.to_vec();
+        let reload_platforms = platforms.to_vec();
+        v_flex()
+            .flex_1()
+            .min_h_0()
+            .child(div().flex_1().min_h_0().child(v_flex().size_full().overflow_y_scrollbar().child(body)))
+            .child(
+                h_flex()
+                    .flex_none()
+                    .gap_2()
+                    .p_2()
+                    .border_t_1()
+                    .border_color(theme.border)
+                    .child(
+                        Button::new("all-reload")
+                            .ghost()
+                            .small()
+                            .icon(lucide("refresh-cw"))
+                            .tooltip(tr("Cargar datos actuales", "Load current info"))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.seed_all_form(&reload_platforms, window, cx);
+                            })),
+                    )
+                    .child(div().flex_1())
+                    .child(
+                        Button::new("all-save")
+                            .primary()
+                            .small()
+                            .label(tr("Actualizar", "Update"))
+                            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                                this.save_all(all_platforms.clone(), window, cx);
+                            })),
+                    ),
+            )
     }
 
     fn form_info(&self, cx: &App) -> Result<api::ChannelInfo, String> {
@@ -913,17 +1247,42 @@ impl LivePanel {
 }
 
 impl LivePanel {
-    /// La pestaña «Información del stream»: un selector con las plataformas
-    /// conectadas y el formulario de la elegida.
+    /// La pestaña «Información del stream»: un selector con «Todos» (si hay ≥2)
+    /// y las plataformas conectadas, más el formulario de la elegida.
     fn info_tabs(&self, platforms: &[Platform], cx: &mut Context<Self>) -> Div {
         let theme = cx.theme().clone();
+        let seed_platforms = platforms.to_vec();
+        let all_selected = self.info_section == InfoSection::All;
+        let all_btn = Button::new("info-platform-all")
+            .small()
+            .when(all_selected, |b| b.primary())
+            .when(!all_selected, |b| b.ghost())
+            .child(
+                h_flex()
+                    .gap_1p5()
+                    .child(AppIcon::Layers.icon().size(px(14.)).text_color(if all_selected {
+                        theme.primary_foreground
+                    } else {
+                        theme.muted_foreground
+                    }))
+                    .child(tr("Todos", "All")),
+            )
+            .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
+                this.info_section = InfoSection::All;
+                if !this.all_seeded {
+                    this.seed_all_form(&seed_platforms, window, cx);
+                } else {
+                    cx.notify();
+                }
+            }));
         let selector = h_flex()
             .flex_none()
             .gap_1()
             .px_3()
             .pt_3()
+            .child(all_btn)
             .children(platforms.iter().map(|&p| {
-                let selected = p == self.info_platform;
+                let selected = self.info_section == InfoSection::Platform(p);
                 Button::new(("info-platform", p as usize))
                     .small()
                     .when(selected, |b| b.primary())
@@ -935,17 +1294,32 @@ impl LivePanel {
                             .child(p.label()),
                     )
                     .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                        this.info_platform = p;
+                        this.info_section = InfoSection::Platform(p);
+                        this.sync_status = None;
                         cx.notify();
                     }))
             }));
-        let form = match self.info_platform {
-            Platform::YouTube => v_flex().flex_1().min_h_0().child(self.youtube_info.clone()),
-            Platform::Kick => v_flex().flex_1().min_h_0().child(self.kick_info.clone()),
-            _ => self.info_tab(cx),
+        let form = match self.info_section {
+            InfoSection::All => self.all_info_tab(platforms, cx),
+            InfoSection::Platform(Platform::YouTube) => v_flex().flex_1().min_h_0().child(self.youtube_info.clone()),
+            InfoSection::Platform(Platform::Kick) => v_flex().flex_1().min_h_0().child(self.kick_info.clone()),
+            InfoSection::Platform(_) => self.info_tab(cx),
         };
-        v_flex().flex_1().min_h_0().when(platforms.len() > 1, |el| el.child(selector)).child(form)
+        v_flex()
+            .flex_1()
+            .min_h_0()
+            .when(platforms.len() > 1, |el| el.child(selector))
+            .child(form)
     }
+}
+
+fn sanitize_twitch_tags(raw: &str) -> String {
+    raw.split(',')
+        .map(|t| t.chars().filter(|c| c.is_alphanumeric()).take(25).collect::<String>())
+        .filter(|t| !t.is_empty())
+        .take(10)
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 impl Render for LivePanel {
@@ -982,6 +1356,21 @@ impl Render for LivePanel {
             .when(twitch_on, |el| el.child(platform(Platform::Twitch, twitch_dot)))
             .when(youtube_on, |el| el.child(platform(Platform::YouTube, youtube_dot)))
             .when(kick_on, |el| el.child(platform(Platform::Kick, dot(!kick_expired, kick_expired))))
+            .child({
+                let tts_on = self.main.read(cx).config.tts.enabled;
+                let mut btn = Button::new("chat-tts-settings")
+                    .ghost()
+                    .xsmall()
+                    .icon(lucide("settings"))
+                    .tooltip(tr("Configurar TTS del chat", "Configure chat TTS"))
+                    .on_click(cx.listener(|this, _: &ClickEvent, window, cx| {
+                        super::tts::open(this.main.clone(), window, cx);
+                    }));
+                if tts_on {
+                    btn = btn.text_color(palette::ok());
+                }
+                btn
+            })
             .child(
                 Button::new("chat-panel-close")
                     .ghost()
@@ -997,8 +1386,16 @@ impl Render for LivePanel {
             .collect();
         if info_platforms.is_empty() {
             self.tab = 0;
-        } else if !info_platforms.contains(&self.info_platform) {
-            self.info_platform = info_platforms[0];
+        } else {
+            match self.info_section {
+                InfoSection::All if info_platforms.len() < 2 => {
+                    self.info_section = InfoSection::Platform(info_platforms[0]);
+                }
+                InfoSection::Platform(p) if !info_platforms.contains(&p) => {
+                    self.info_section = InfoSection::Platform(info_platforms[0]);
+                }
+                _ => {}
+            }
         }
         let labels = if info_platforms.is_empty() { vec!["Chat"] } else { vec!["Chat", tr("Información del stream", "Stream info")] };
         let tabs = TabBar::new("chat-panel-tabs")
@@ -1530,7 +1927,7 @@ mod tests {
         cx.update_window(handle, |_, window, cx| frame(window, cx)).unwrap();
         cx.update_window(handle, |_, window, cx| frame(window, cx)).unwrap();
         let info = panel.read_with(cx, |p, _| {
-            assert_eq!(p.info_platform, Platform::Kick);
+            assert_eq!(p.info_section, InfoSection::Platform(Platform::Kick));
             p.kick_info.clone()
         });
         let title = info.read_with(cx, |i, _| i.title_input());
@@ -1630,5 +2027,39 @@ mod tests {
         .unwrap();
         cx.update_window(handle, |_, window, cx| frame(window, cx)).unwrap();
         cx.update_window(handle, |_, window, cx| frame(window, cx)).unwrap();
+    }
+
+    #[gpui_kit::test]
+    fn apply_to_all_copies_title_and_tags_across_platforms(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            cx.set_reduce_motion(true);
+        });
+        let mut config = config_with_accounts();
+        config.kick = Some(KickAccount { user_id: 1, slug: "ronal".into(), access_token: "a".into(), refresh_token: "r".into() });
+        let (handle, shell) = cx
+            .update(|cx| {
+                gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+                    cx.new(|cx| Shell::new(config, window, cx))
+                })
+            })
+            .expect("open window");
+        cx.update_window(handle, |_, window, cx| frame(window, cx)).unwrap();
+        let panel = shell.read_with(cx, |s, _| s.chat_panel().cloned()).expect("panel");
+        cx.update_window(handle, |_, window, cx| {
+            panel.update(cx, |p, cx| {
+                p.info_section = InfoSection::All;
+                p.all_title.update(cx, |s, cx| s.set_value("Directo multiplataforma", window, cx));
+                p.all_tags.update(cx, |s, cx| s.set_value("rust, gaming, español", window, cx));
+                p.save_all(vec![Platform::Twitch, Platform::Kick], window, cx);
+                assert!(p.sync_status.as_deref().is_some_and(|m| m.contains("Twitch, Kick")));
+                assert_eq!(p.title.read(cx).value(), "Directo multiplataforma");
+                assert_eq!(p.tags.read(cx).value(), "rust, gaming, español");
+            });
+        })
+        .unwrap();
+        let kick_snap = panel.read_with(cx, |p, cx| p.kick_info.read(cx).snapshot(cx));
+        assert_eq!(kick_snap.title, "Directo multiplataforma");
+        assert_eq!(kick_snap.tags, "rust, gaming, español");
     }
 }

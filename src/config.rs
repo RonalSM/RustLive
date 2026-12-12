@@ -1814,6 +1814,37 @@ pub struct Config {
     /// nueva, enseña las novedades de las que hay en medio.
     #[serde(default = "version_before_whats_new")]
     pub last_version: String,
+    /// Configuración del TTS del chat (StreamElements).
+    #[serde(default)]
+    pub tts: TtsSettings,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TtsSettings {
+    pub enabled: bool,
+    pub jwt_token: String,
+    pub voice: String,
+    pub volume: f32,
+    pub prefix: String,
+    pub read_author: bool,
+    pub max_chars: usize,
+    pub ignore_commands: bool,
+}
+
+impl Default for TtsSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            jwt_token: String::new(),
+            voice: "Mia".into(),
+            volume: 0.85,
+            prefix: String::new(),
+            read_author: true,
+            max_chars: 250,
+            ignore_commands: true,
+        }
+    }
 }
 
 /// Un perfil guardado sin `last_version` viene de una versión que todavía no
@@ -2014,6 +2045,7 @@ impl Default for Config {
             check_updates: true,
             // Un perfil nuevo no tiene novedades que contar.
             last_version: env!("CARGO_PKG_VERSION").into(),
+            tts: TtsSettings::default(),
         }
     }
 }

@@ -16,7 +16,7 @@ use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::Media::Multimedia::WAVE_FORMAT_IEEE_FLOAT;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
-use windows::Win32::System::Com::{BLOB, CLSCTX_ALL, CoCreateInstance, CoTaskMemFree, STGM_READ};
+use windows::Win32::System::Com::{BLOB, CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, STGM_READ};
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 use windows::Win32::System::Variant::VT_BLOB;
@@ -427,6 +427,94 @@ impl Session {
             }
             let _ = self.client.Stop();
         }
+        Ok(())
+    }
+}
+
+/// Reproduce un archivo de audio (MP3, WAV…) por el dispositivo de salida
+/// predeterminado de Windows usando Media Foundation + WASAPI. Se detiene si
+/// `stop` pasa a `true`.
+pub fn play_audio_file(path: &std::path::Path, volume: f32, stop: &AtomicBool) -> Result<(), String> {
+    let Some(path_str) = path.to_str() else {
+        return Err("ruta de audio no válida".into());
+    };
+    let vol = volume.clamp(0.0, 2.0);
+    // SAFETY: inicializa COM en este hilo (si ya estaba en otro modo, no lo tocamos)
+    // y al soltar `ComGuard` se equilibra sólo si esta llamada lo inicializó.
+    struct ComGuard(bool);
+    impl Drop for ComGuard {
+        fn drop(&mut self) {
+            if self.0 {
+                // SAFETY: emparejado con `CoInitializeEx` que devolvió éxito en este hilo.
+                unsafe { CoUninitialize() };
+            }
+        }
+    }
+    let hr = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+    let _com = ComGuard(hr.is_ok());
+
+    // SAFETY: interfaces COM de WASAPI en este hilo; `mix` se libera con `CoTaskMemFree`.
+    unsafe {
+        let device = enumerator().map_err(|e| e.to_string())?.GetDefaultAudioEndpoint(eRender, eConsole).map_err(|e| e.to_string())?;
+        let client: IAudioClient = device.Activate(CLSCTX_ALL, None).map_err(|e| e.to_string())?;
+        let mix = client.GetMixFormat().map_err(|e| e.to_string())?;
+        let format = *mix;
+        let sample_rate = format.nSamplesPerSec;
+        let channels = usize::from(format.nChannels);
+        if format.wBitsPerSample != 32 || channels == 0 || sample_rate == 0 {
+            CoTaskMemFree(Some(mix.cast()));
+            return Err("formato de mezcla WASAPI no compatible".into());
+        }
+        let init = client.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 2_000_000, 0, mix, None);
+        CoTaskMemFree(Some(mix.cast()));
+        init.map_err(|e| e.to_string())?;
+
+        let asset = crate::media::Asset::open(path_str);
+        let reader = asset.reader(Duration::ZERO, false, sample_rate, channels as u32)?;
+
+        let render: IAudioRenderClient = client.GetService().map_err(|e| e.to_string())?;
+        let buffer_frames = client.GetBufferSize().map_err(|e| e.to_string())? as usize;
+        client.Start().map_err(|e| e.to_string())?;
+
+        while let Some(sample) = reader.next_audio() {
+            if stop.load(Ordering::Relaxed) {
+                let _ = client.Stop();
+                return Ok(());
+            }
+            let total_frames = sample.samples.len() / channels;
+            let mut written = 0usize;
+            while written < total_frames {
+                if stop.load(Ordering::Relaxed) {
+                    let _ = client.Stop();
+                    return Ok(());
+                }
+                let padding = client.GetCurrentPadding().map_err(|e| e.to_string())? as usize;
+                let avail = buffer_frames.saturating_sub(padding);
+                if avail == 0 {
+                    std::thread::sleep(Duration::from_millis(10));
+                    continue;
+                }
+                let chunk = avail.min(total_frames - written);
+                let data = render.GetBuffer(chunk as u32).map_err(|e| e.to_string())?;
+                // SAFETY: `GetBuffer(chunk)` reserva `chunk * channels` muestras `f32` contiguas.
+                let out = std::slice::from_raw_parts_mut(data.cast::<f32>(), chunk * channels);
+                let src = &sample.samples[written * channels..(written + chunk) * channels];
+                for (dst, s) in out.iter_mut().zip(src.iter()) {
+                    *dst = (*s * vol).clamp(-1.0, 1.0);
+                }
+                render.ReleaseBuffer(chunk as u32, 0).map_err(|e| e.to_string())?;
+                written += chunk;
+            }
+        }
+
+        while !stop.load(Ordering::Relaxed) {
+            let padding = client.GetCurrentPadding().unwrap_or(0);
+            if padding == 0 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(15));
+        }
+        let _ = client.Stop();
         Ok(())
     }
 }

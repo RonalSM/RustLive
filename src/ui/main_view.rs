@@ -177,6 +177,8 @@ pub struct MainView {
     countdowns_shown: HashMap<u64, bool>,
     /// Chat combinado de Twitch y YouTube.
     pub chat: Entity<Chat>,
+    /// Motor de TTS del chat (StreamElements).
+    pub tts: std::sync::Arc<crate::tts::TtsEngine>,
     /// Sesión de Twitch: inicio de sesión, chat e información del canal.
     pub twitch: Entity<Twitch>,
     /// Sesión de YouTube: inicio de sesión y chat.
@@ -302,7 +304,8 @@ impl MainView {
         let history = History::new(&config.scenes, config.active_scene);
         let countdowns_shown = countdowns_shown(&config);
         let weak = cx.weak_entity();
-        let chat = cx.new(|cx| Chat::new(weak.clone(), engine.clone(), &config.ui, cx));
+        let tts = crate::tts::TtsEngine::new(config.tts.clone());
+        let chat = cx.new(|cx| Chat::new(weak.clone(), engine.clone(), tts.clone(), &config.ui, cx));
         let twitch = cx.new(|_| Twitch::new(weak.clone(), chat.clone()));
         let youtube = cx.new(|_| YouTube::new(weak.clone(), chat.clone()));
         let kick = cx.new(|_| Kick::new(weak.clone(), chat.clone()));
@@ -339,6 +342,7 @@ impl MainView {
             target: EditTarget::Sources,
             countdowns_shown,
             chat,
+            tts,
             twitch,
             youtube,
             kick,
@@ -940,6 +944,13 @@ impl MainView {
         if let Err(e) = self.config.save() {
             log::warn!("No se pudo guardar la configuración: {e}");
         }
+    }
+
+    pub fn set_tts(&mut self, settings: crate::config::TtsSettings, cx: &mut Context<Self>) {
+        self.config.tts = settings.clone();
+        self.tts.update_settings(settings);
+        self.save_now();
+        cx.notify();
     }
 
     // ----- escenas -----

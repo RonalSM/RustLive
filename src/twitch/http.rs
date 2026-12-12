@@ -152,9 +152,11 @@ fn fetch(
     for _ in 0..=5 {
         let (host, port, path) = split_url(&current_url)?;
         let same_host = host.eq_ignore_ascii_case(&origin_host);
+        let has_accept = headers.iter().any(|(name, _)| name.eq_ignore_ascii_case("accept"));
         let mut head = format!(
-            "{method} {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: RustLive/{}\r\nAccept: application/json\r\nConnection: close\r\n",
-            env!("CARGO_PKG_VERSION")
+            "{method} {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: RustLive/{}\r\n{}Connection: close\r\n",
+            env!("CARGO_PKG_VERSION"),
+            if has_accept { "" } else { "Accept: application/json\r\n" },
         );
         for (name, value) in headers {
             if !same_host && name.eq_ignore_ascii_case("authorization") {

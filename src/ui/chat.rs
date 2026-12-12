@@ -145,6 +145,7 @@ pub struct ChatLine {
 pub struct Chat {
     main: WeakEntity<MainView>,
     engine: Engine,
+    tts: Arc<crate::tts::TtsEngine>,
     lines: VecDeque<ChatLine>,
     next_key: u64,
     pub scroller: Entity<MessageScrollerState>,
@@ -168,10 +169,17 @@ pub struct Chat {
 }
 
 impl Chat {
-    pub fn new(main: WeakEntity<MainView>, engine: Engine, ui: &UiSettings, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        main: WeakEntity<MainView>,
+        engine: Engine,
+        tts: Arc<crate::tts::TtsEngine>,
+        ui: &UiSettings,
+        cx: &mut Context<Self>,
+    ) -> Self {
         Self {
             main,
             engine,
+            tts,
             lines: VecDeque::new(),
             next_key: 1,
             scroller: cx.new(|cx| MessageScrollerState::new(0, cx)),
@@ -233,6 +241,9 @@ impl Chat {
             if let Line::Message(message) = &line {
                 for emote in &message.emotes {
                     self.load_picture(&emote.url, cx);
+                }
+                if !cfg!(test) {
+                    self.tts.enqueue_chat(&message.author, &message.text);
                 }
             }
             let key = self.next_key;

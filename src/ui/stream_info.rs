@@ -20,6 +20,18 @@ use gpui_kit::prelude::*;
 use gpui_kit::*;
 use std::time::Duration;
 
+/// Datos comunes que se pueden copiar entre plataformas con «Aplicar a todas».
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SharedStreamInfo {
+    pub title: String,
+    pub tags: String,
+    pub category: String,
+}
+
+pub(crate) fn truncate_chars(s: &str, max: usize) -> String {
+    s.chars().take(max).collect()
+}
+
 fn label(text: &'static str, cx: &App) -> Div {
     div().text_xs().font_semibold().text_color(cx.theme().muted_foreground).child(text)
 }
@@ -101,6 +113,7 @@ pub struct YouTubeInfo {
     /// Ya se intentó cargar con la sesión actual.
     tried: bool,
     seq: u64,
+    pending_apply: Option<SharedStreamInfo>,
     _subs: Vec<Subscription>,
 }
 
@@ -146,6 +159,7 @@ impl YouTubeInfo {
             error: None,
             tried: false,
             seq: 0,
+            pending_apply: None,
             _subs,
         }
     }
@@ -189,6 +203,11 @@ impl YouTubeInfo {
                         }
                         this.youtube.update(cx, |y, cx| y.sync_tokens(cx));
                         this.fill(loaded, window, cx);
+                        if let Some(pending) = this.pending_apply.take()
+                            && this.loaded.is_some()
+                        {
+                            this.apply_shared(pending, window, cx);
+                        }
                     }
                     Err(e) => this.fail(e, cx),
                 }
@@ -223,6 +242,47 @@ impl YouTubeInfo {
         info.category_id = self.category_id.clone();
         info.privacy = self.privacy;
         Some(info)
+    }
+
+    pub fn snapshot(&self, cx: &App) -> SharedStreamInfo {
+        let category = self
+            .categories
+            .iter()
+            .find(|c| c.id == self.category_id)
+            .map(|c| c.title.clone())
+            .unwrap_or_default();
+        SharedStreamInfo {
+            title: self.title.read(cx).value().trim().to_string(),
+            tags: self.tags.read(cx).value().trim().to_string(),
+            category,
+        }
+    }
+
+    pub fn apply_shared(&mut self, shared: SharedStreamInfo, window: &mut Window, cx: &mut Context<Self>) {
+        if self.loaded.is_none() {
+            if self.youtube.read(cx).client().is_some() {
+                self.pending_apply = Some(shared);
+                self.ensure_loaded(window, cx);
+            }
+            return;
+        }
+        if !shared.title.is_empty() {
+            let title = truncate_chars(&shared.title, 100);
+            self.title.update(cx, |s, cx| s.set_value(title, window, cx));
+        }
+        self.tags.update(cx, |s, cx| s.set_value(shared.tags.clone(), window, cx));
+        if !shared.category.is_empty() {
+            let needle = shared.category.to_ascii_lowercase();
+            let matched = self
+                .categories
+                .iter()
+                .find(|c| c.title.eq_ignore_ascii_case(&shared.category))
+                .or_else(|| self.categories.iter().find(|c| c.title.to_ascii_lowercase().contains(&needle)));
+            if let Some(cat) = matched {
+                self.category_id = cat.id.clone();
+            }
+        }
+        self.save(window, cx);
     }
 
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -567,6 +627,59 @@ impl KickInfo {
         };
         kick_api::validate(&info)?;
         Ok((info, self.category_pick.clone().filter(|_| category_id.is_some())))
+    }
+
+    pub fn snapshot(&self, cx: &App) -> SharedStreamInfo {
+        let category = self
+            .category_pick
+            .as_ref()
+            .map(|c| c.name.clone())
+            .unwrap_or_else(|| self.category.read(cx).value().trim().to_string());
+        SharedStreamInfo {
+            title: self.title.read(cx).value().trim().to_string(),
+            tags: self.tags.read(cx).value().trim().to_string(),
+            category,
+        }
+    }
+
+    pub fn apply_shared(&mut self, shared: SharedStreamInfo, window: &mut Window, cx: &mut Context<Self>) {
+        if !shared.title.is_empty() {
+            let title = shared.title.clone();
+            self.title.update(cx, |s, cx| s.set_value(title, window, cx));
+        }
+        let tags: String = kick_api::parse_tags(&shared.tags).into_iter().take(10).collect::<Vec<_>>().join(", ");
+        self.tags.update(cx, |s, cx| s.set_value(tags, window, cx));
+        if !shared.category.is_empty() && self.category_pick.as_ref().is_none_or(|c| !c.name.eq_ignore_ascii_case(&shared.category)) {
+            if let Some(search) = self.kick.read(cx).search_categories(shared.category.clone()) {
+                let target_name = shared.category.clone();
+                cx.spawn_in(window, async move |this, cx| {
+                    let result = search.await;
+                    this.update_in(cx, |this, window, cx| {
+                        let matched = result.ok().and_then(|list| {
+                            list.iter()
+                                .find(|c| c.name.eq_ignore_ascii_case(&target_name))
+                                .cloned()
+                                .or_else(|| list.into_iter().next())
+                        });
+                        if let Some(cat) = matched {
+                            this.pick(cat, window, cx);
+                        } else {
+                            let fallback = this.category_pick.as_ref().map(|c| c.name.clone()).unwrap_or_default();
+                            this.category.update(cx, |s, cx| s.set_value(fallback, window, cx));
+                        }
+                        this.save(cx);
+                    })
+                    .ok();
+                })
+                .detach();
+                return;
+            }
+        }
+        if self.kick.read(cx).channel.is_some() {
+            self.save(cx);
+        } else {
+            cx.notify();
+        }
     }
 
     fn save(&mut self, cx: &mut Context<Self>) {
