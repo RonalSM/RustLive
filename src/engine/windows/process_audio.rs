@@ -1,4 +1,4 @@
-//! Sonido de una aplicación (o de las páginas web de KebiLive) como canal
+//! Sonido de una aplicación (o de las páginas web de RustLive) como canal
 //! propio del mezclador.
 //!
 //! Windows entrega aparte lo que suenan un proceso y los que ha lanzado (el
@@ -68,7 +68,7 @@ impl ProcessAudio {
         });
         let (stopping, state, mixer) = (stop.clone(), shared.clone(), Arc::downgrade(mixer));
         let spawned = std::thread::Builder::new()
-            .name("kebilive-app-audio".into())
+            .name("rustlive-app-audio".into())
             .spawn(move || watch(&label, &stopping, &state, &mixer, processes));
         if let Err(e) = &spawned {
             log::warn!("No se pudo arrancar el hilo del audio de aplicaciones: {e}");
@@ -190,7 +190,7 @@ pub fn audio_apps() -> Vec<AudioApp> {
 /// Agrupa por programa (ver `platform::process::program_root`) las
 /// aplicaciones que suenan (`sounding`) y las que tienen ventana (`windows`).
 fn group_apps(running: &[platform::process::Running], sounding: &[u32], windows: &[String]) -> Vec<AudioApp> {
-    let own = |name: &str| name.is_empty() || name.eq_ignore_ascii_case("kebilive") || name.eq_ignore_ascii_case("msedgewebview2");
+    let own = |name: &str| name.is_empty() || name.eq_ignore_ascii_case("rustlive") || name.eq_ignore_ascii_case("msedgewebview2");
     let mut with_sound: Vec<&str> = running.iter().filter(|p| sounding.contains(&p.pid)).map(|p| p.name.as_str()).collect();
     with_sound.sort_by_key(|name| name.to_lowercase());
     let mut with_window: Vec<&str> = windows.iter().map(String::as_str).collect();
@@ -259,12 +259,12 @@ mod tests {
     }
 
     /// Diagnóstico manual: qué nivel llega a la vez de cada proceso de
-    /// `KEBILIVE_PROBE_PIDS` (separados por comas), cada uno con sus hijos.
+    /// `RUSTLIVE_PROBE_PIDS` (separados por comas), cada uno con sus hijos.
     #[test]
     #[ignore = "escucha los procesos que se le digan"]
     fn probe_processes_at_once() {
         let pids: Vec<u32> =
-            std::env::var("KEBILIVE_PROBE_PIDS").unwrap_or_default().split(',').filter_map(|pid| pid.trim().parse().ok()).collect();
+            std::env::var("RUSTLIVE_PROBE_PIDS").unwrap_or_default().split(',').filter_map(|pid| pid.trim().parse().ok()).collect();
         let mixer = Mixer::start();
         let channels: Vec<(u32, ProcessAudio)> =
             pids.iter().map(|&pid| (pid, ProcessAudio::start(pid.to_string(), &mixer, move || vec![pid]))).collect();
@@ -293,11 +293,11 @@ mod tests {
             p(40, 30, "League of Legends"),
             p(50, 10, "Spotify"),
             p(51, 50, "Spotify"),
-            p(60, 10, "KebiLive"),
+            p(60, 10, "RustLive"),
             p(61, 60, "msedgewebview2"),
             p(70, 10, "notepad"),
         ];
-        let windows = ["notepad".to_string(), "LeagueClientUx".into(), "KebiLive".into(), "cerrada".into()];
+        let windows = ["notepad".to_string(), "LeagueClientUx".into(), "RustLive".into(), "cerrada".into()];
         // Suenan la partida y Spotify (un proceso hijo); el cliente sólo tiene ventana.
         let apps = group_apps(&running, &[40, 51, 61], &windows);
         let labels: Vec<String> = apps.iter().map(AudioApp::label).collect();

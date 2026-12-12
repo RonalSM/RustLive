@@ -128,8 +128,8 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                     if !is_supported_video(&path) {
                         window.push_notification(
                             Notification::warning(tr(
-                                "KebiLive reproduce MP4, MOV, M4V, MKV, WebM, AVI y WMV. Convierte el archivo a uno de esos formatos.",
-                                "KebiLive plays MP4, MOV, M4V, MKV, WebM, AVI and WMV. Convert the file to one of those formats.",
+                                "RustLive reproduce MP4, MOV, M4V, MKV, WebM, AVI y WMV. Convierte el archivo a uno de esos formatos.",
+                                "RustLive plays MP4, MOV, M4V, MKV, WebM, AVI and WMV. Convert the file to one of those formats.",
                             ))
                             .title(tr("Formato de vídeo no compatible", "Unsupported video format")),
                             cx,
@@ -149,8 +149,8 @@ pub fn add_source(m: &mut MainView, kind: NewSource, window: &mut Window, cx: &m
                 devices::request_screen_permission();
                 window.push_notification(
                     Notification::warning(tr(
-                        "Activa KebiLive en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema, y vuelve a abrir la app.",
-                        "Turn on KebiLive in System Settings → Privacy & Security → Screen & System Audio Recording, then reopen the app.",
+                        "Activa RustLive en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema, y vuelve a abrir la app.",
+                        "Turn on RustLive in System Settings → Privacy & Security → Screen & System Audio Recording, then reopen the app.",
                     ))
                     .title(tr("Falta el permiso de grabación de pantalla", "Screen recording permission missing"))
                     .autohide(false),
@@ -984,8 +984,8 @@ impl SourceEditor {
             row(
                 tr("Programa", "App"),
                 v_flex().gap_1().child(picker).child(div().text_xs().text_color(muted).child(tr(
-                    "Recibe la imagen que otro programa comparte por Spout2 (VSeeFace, VTube Studio, Warudo, Resolume, TouchDesigner…). Actívalo en los ajustes de ese programa; tiene que usar la misma tarjeta gráfica que KebiLive.",
-                    "Receives the image another app shares through Spout2 (VSeeFace, VTube Studio, Warudo, Resolume, TouchDesigner…). Turn it on in that app's settings; it must use the same graphics card as KebiLive.",
+                    "Recibe la imagen que otro programa comparte por Spout2 (VSeeFace, VTube Studio, Warudo, Resolume, TouchDesigner…). Actívalo en los ajustes de ese programa; tiene que usar la misma tarjeta gráfica que RustLive.",
+                    "Receives the image another app shares through Spout2 (VSeeFace, VTube Studio, Warudo, Resolume, TouchDesigner…). Turn it on in that app's settings; it must use the same graphics card as RustLive.",
                 ))),
                 app,
             ),

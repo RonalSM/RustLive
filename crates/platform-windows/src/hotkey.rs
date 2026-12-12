@@ -2,7 +2,7 @@
 //! delante.
 //!
 //! Se registran con `RegisterHotKey`: Windows entrega la combinación a
-//! KebiLive y a nadie más (el juego no la ve). No hay gancho de teclado: nada
+//! RustLive y a nadie más (el juego no la ve). No hay gancho de teclado: nada
 //! lee lo que se escribe en otras apps.
 //!
 //! Para elegir una combinación («aprender») se mira qué teclas están pulsadas
@@ -83,7 +83,7 @@ impl Hotkeys {
     pub fn start(on_event: impl Fn(Event) + Send + 'static) -> Self {
         *ON_EVENT.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(on_event));
         THREAD.call_once(|| {
-            if let Err(e) = std::thread::Builder::new().name("kebilive-hotkeys".into()).spawn(run) {
+            if let Err(e) = std::thread::Builder::new().name("rustlive-hotkeys".into()).spawn(run) {
                 log::warn!("No se pudo crear el hilo de los atajos: {e}");
             }
         });

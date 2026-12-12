@@ -28,7 +28,7 @@ impl SpoutCapture {
         let stop = Arc::new(AtomicBool::new(false));
         let (source, stopped) = (source.clone(), stop.clone());
         let thread = std::thread::Builder::new()
-            .name("kebilive-spout".into())
+            .name("rustlive-spout".into())
             .spawn(move || watch(&source, &slot, &active, &stopped, fps));
         if let Err(e) = &thread {
             log::warn!("No se pudo crear el hilo de Spout2: {e}");
@@ -42,7 +42,7 @@ impl Drop for SpoutCapture {
         self.stop.store(true, Ordering::Relaxed);
         if let Some(thread) = self.thread.take() {
             thread.thread().unpark();
-            platform::process::spawn_detached("kebilive-spout-stop", move || {
+            platform::process::spawn_detached("rustlive-spout-stop", move || {
                 let _ = thread.join();
             });
         }
@@ -139,7 +139,7 @@ fn note(noted: &mut Option<Result<(String, (u32, u32)), Problem>>, now: Result<(
         Err(Problem::Missing) => log::info!("Spout2: «{name}» no está compartiendo imagen"),
         Err(Problem::OtherGpu) => log::warn!(
             "Spout2: no se puede abrir la imagen de «{name}»: casi siempre es porque usa otra tarjeta gráfica que \
-             KebiLive (elige la misma en Ajustes → Vídeo → Tarjeta gráfica)"
+             RustLive (elige la misma en Ajustes → Vídeo → Tarjeta gráfica)"
         ),
         Err(Problem::Format(format)) => log::warn!("Spout2: «{name}» comparte en un formato que no se sabe leer ({format})"),
     }

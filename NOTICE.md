@@ -1,10 +1,14 @@
+# RustLive
+
+RustLive is a modified version of [KebiLive](https://github.com/DesiList753/kebilive) by Desi and [Midulive](https://github.com/midudev/midulive) by midudev, released under the same license and the additional terms below, which still apply to all of it.
+
+> Based on Midulive by midudev (https://github.com/midudev/midulive)
+
 # KebiLive
 
 Copyright © 2026 Desi — <https://github.com/DesiList753/kebilive>
 
 KebiLive is a modified version of Midulive, released under the same license and the additional terms below, which still apply to all of it.
-
-**Kebi, the mascot.** The Kebi artwork in `resources/brand/kebi`, and the KebiLive icon drawn from it (`resources/windows/AppIcon.ico`, `docs/icon.png`), are © 2026 Desi, all rights reserved. They are not covered by the GPL: they are included so KebiLive can be built as it is, and may only be used in unmodified builds of KebiLive. See [TRADEMARKS.md](TRADEMARKS.md).
 
 > Based on Midulive by midudev (https://github.com/midudev/midulive)
 

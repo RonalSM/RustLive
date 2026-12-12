@@ -18,7 +18,7 @@ fn frame(window: &mut gpui_kit::Window, cx: &mut gpui_kit::App) {
 
 fn test_config() -> Config {
     // Perfil aislado: nunca toca la configuración real ni abre dispositivos.
-    let dir = std::env::temp_dir().join(format!("kebilive-ui-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("rustlive-ui-test-{}", std::process::id()));
     crate::config::use_test_dir(dir);
     let mut config = Config::default();
     config.audio.mic_enabled = false;
@@ -401,7 +401,7 @@ fn the_tray_menu_follows_the_app(cx: &mut TestAppContext) {
     let (_handle, shell) = open_shell(cx, config);
     let main = shell.read_with(cx, |shell, _| shell.main().clone());
     let state = main.read_with(cx, |m, _| super::main_view::tray_state(m, true));
-    assert_eq!(state.tooltip, "KebiLive");
+    assert_eq!(state.tooltip, "RustLive");
     assert!(!state.live);
     let labels: Vec<(u32, &str, bool)> = state
         .menu
@@ -414,7 +414,7 @@ fn the_tray_menu_follows_the_app(cx: &mut TestAppContext) {
     assert_eq!(
         labels,
         [
-            (1, "Abrir KebiLive", false),
+            (1, "Abrir RustLive", false),
             (100, "Juego && chat", true),
             (101, "Pausa", false),
             (4, "Micrófono silenciado", true),
@@ -1125,7 +1125,7 @@ fn update_button_follows_the_updater(cx: &mut TestAppContext) {
     assert!(shown(cx), "con versión nueva");
     for phase in [
         Phase::Downloading(0.42),
-        Phase::Ready(std::path::PathBuf::from("/tmp/KebiLive.app")),
+        Phase::Ready(std::path::PathBuf::from("/tmp/RustLive.app")),
         Phase::Installing,
         Phase::Failed("sin red".into()),
     ] {

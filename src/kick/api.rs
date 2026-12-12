@@ -71,7 +71,7 @@ pub struct Tokens {
 /// Quién canjea los códigos y las renovaciones, que en Kick piden el secreto de la app.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Exchange {
-    /// La app de KebiLive: el servidor de Kebi (`base`) guarda el secreto y canjea.
+    /// La app de RustLive: el servidor de Kebi (`base`) guarda el secreto y canjea.
     /// `install` identifica esta instalación (para contar cuántas la usan).
     Server { base: String, install: String },
     /// Una app propia pegada en Ajustes: se canjea directamente con su secreto.
@@ -92,9 +92,9 @@ fn token_request(client_id: &str, exchange: &Exchange, grant: &[(&str, &str)]) -
                 grant.iter().filter(|(k, _)| *k != "grant_type").map(|(k, v)| (k.to_string(), json!(v))).collect();
             body.insert("install".into(), json!(install));
             body.insert("version".into(), json!(env!("CARGO_PKG_VERSION")));
-            let url = format!("{}/kebilive/kick/{route}", base.trim_end_matches('/'));
+            let url = format!("{}/rustlive/kick/{route}", base.trim_end_matches('/'));
             http::request("POST", &url, &[], Body::Json(&Value::Object(body))).with_context(|| {
-                tr("No se pudo conectar con el servidor de KebiLive", "Could not reach the KebiLive server")
+                tr("No se pudo conectar con el servidor de RustLive", "Could not reach the RustLive server")
             })?
         }
     };
@@ -227,7 +227,7 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
     };
     let (method, target) = (parts.next(), parts.next().unwrap_or("/"));
     if method != Some("GET") || !target.starts_with("/callback") {
-        respond(&mut stream, "404 Not Found", "KebiLive", "");
+        respond(&mut stream, "404 Not Found", "RustLive", "");
         return Ok(None);
     }
     let params = query_params(target);
@@ -238,7 +238,7 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
             &mut stream,
             "400 Bad Request",
             tr("Petición no válida", "Invalid request"),
-            tr("Vuelve a KebiLive e inténtalo de nuevo.", "Go back to KebiLive and try again."),
+            tr("Vuelve a RustLive e inténtalo de nuevo.", "Go back to RustLive and try again."),
         );
         return Ok(None);
     }
@@ -250,14 +250,14 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Result<Option<String>>
         bail!("{}", trf!("Kick devolvió un error: {error}", "Kick returned an error: {error}"));
     }
     let Some(code) = param("code") else {
-        respond(&mut stream, "400 Bad Request", "KebiLive", "");
+        respond(&mut stream, "400 Bad Request", "RustLive", "");
         return Ok(None);
     };
     respond(
         &mut stream,
         "200 OK",
         tr("Kick conectado", "Kick connected"),
-        tr("Ya puedes cerrar esta pestaña y volver a KebiLive.", "You can now close this tab and go back to KebiLive."),
+        tr("Ya puedes cerrar esta pestaña y volver a RustLive.", "You can now close this tab and go back to RustLive."),
     );
     Ok(Some(code))
 }

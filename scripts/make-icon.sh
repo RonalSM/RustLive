@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Genera el icono de KebiLive con Kebi, la mascota (capas en resources/brand/kebi):
+# Genera el icono de RustLive con Kebi, la mascota (capas en resources/brand/kebi):
 #   resources/windows/AppIcon.ico   el del .exe y el instalador (16-40 px la cabeza; 48-256 px con el anillo)
 #   docs/icon.png                   el del README (256 px)
 # Necesita Node, Microsoft Edge (dibuja el SVG) y PowerShell (reescala).

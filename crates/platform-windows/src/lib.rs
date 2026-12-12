@@ -2,7 +2,7 @@
 // Copyright © 2026 Desi. Based on Midulive by midudev.
 // Copyright © 2026 Miguel Ángel Durán (midudev). Additional terms under
 // section 7 of the license (attribution, trademarks): see NOTICE.md.
-//! Capa segura sobre las APIs de Windows que usa KebiLive.
+//! Capa segura sobre las APIs de Windows que usa RustLive.
 //!
 //! Todo el código `unsafe` (Win32, COM) vive aquí, tras funciones seguras con
 //! cualquier argumento. La aplicación declara `#![forbid(unsafe_code)]` y usa

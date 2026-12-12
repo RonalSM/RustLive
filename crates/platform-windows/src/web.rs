@@ -64,7 +64,7 @@ pub fn browser_processes() -> Vec<u32> {
 /// Lo que se espera a que WebView2 arranque antes de darlo por colgado.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(30);
 
-const WINDOW_CLASS: PCWSTR = w!("KebiLiveWebHost");
+const WINDOW_CLASS: PCWSTR = w!("RustLiveWebHost");
 
 /// Lo que hace falta para abrir una página.
 #[derive(Clone, Debug)]
@@ -106,7 +106,7 @@ impl WebPage {
         let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
         let shared = (device.clone(), stop.clone(), awake.clone(), failed.clone());
         let thread = std::thread::Builder::new()
-            .name("kebilive-web".into())
+            .name("rustlive-web".into())
             .spawn(move || {
                 let (device, stop, awake, failed) = shared;
                 // Dormida no se entrega nada: en la generación de Windows 10 (Server 2022)
@@ -209,7 +209,7 @@ impl HiddenWindow {
             let window = CreateWindowExW(
                 WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
                 WINDOW_CLASS,
-                w!("KebiLive"),
+                w!("RustLive"),
                 WS_POPUP,
                 0,
                 0,
@@ -501,7 +501,7 @@ mod tests {
             width,
             height,
             user_script: Some("document.getElementById('box').style.background='rgb(255,0,0)';".into()),
-            data_dir: std::env::temp_dir().join("kebilive-webview2-test"),
+            data_dir: std::env::temp_dir().join("rustlive-webview2-test"),
         };
         let (tx, rx) = mpsc::channel();
         let opened = WebPage::open(&device, setup, || true, move |frame| {
@@ -558,7 +558,7 @@ mod tests {
             width: 64,
             height: 64,
             user_script: Some(tone.into()),
-            data_dir: std::env::temp_dir().join("kebilive-webview2-test"),
+            data_dir: std::env::temp_dir().join("rustlive-webview2-test"),
         };
         let Some(opened) = WebPage::open(&device, setup, || true, |_| {}) else { return };
         let browsers = browser_processes();

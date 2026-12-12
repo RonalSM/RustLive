@@ -265,14 +265,14 @@ impl CaptureSession {
                 return None;
             }
             let thread = std::thread::Builder::new()
-                .name("kebilive-capture".into())
+                .name("rustlive-capture".into())
                 .spawn(move || copy_window(&device, id, cursor, wanted, on_frame, &stop_flag, &closed_flag))
                 .ok()?;
             return Some(Self { stop, thread: Some(thread), closed });
         }
         // Un hilo propio mantiene el apartamento de WinRT y la sesión mientras dura.
         let thread = std::thread::Builder::new()
-            .name("kebilive-capture".into())
+            .name("rustlive-capture".into())
             .spawn(move || {
                 // SAFETY: se empareja con `RoUninitialize` al salir si tuvo éxito.
                 let initialized = unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.is_ok();

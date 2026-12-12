@@ -5,12 +5,12 @@ name: Windows release
 # actualiza, y latest.json (la descripción de la release para la app). A mano (Run workflow) se añaden a una versión ya publicada o se
 # reintenta.
 #
-# La firma necesita el secreto KEBILIVE_UPDATE_KEY (la clave de
+# La firma necesita el secreto RUSTLIVE_UPDATE_KEY (la clave de
 # scripts/sign-update.mjs; su pública está en resources/update.pub).
 #
-# Necesita el secreto KEBILIVE_TWITCH_CLIENT_ID (el mismo de .env.local); los de
-# YouTube (KEBILIVE_YOUTUBE_CLIENT_ID y KEBILIVE_YOUTUBE_CLIENT_SECRET) y los de Kick
-# (KEBILIVE_KICK_CLIENT_ID; su secreto vive en el servidor de Kebi, no aquí) son opcionales.
+# Necesita el secreto RUSTLIVE_TWITCH_CLIENT_ID (el mismo de .env.local); los de
+# YouTube (RUSTLIVE_YOUTUBE_CLIENT_ID y RUSTLIVE_YOUTUBE_CLIENT_SECRET) y los de Kick
+# (RUSTLIVE_KICK_CLIENT_ID; su secreto vive en el servidor de Kebi, no aquí) son opcionales.
 on:
   release:
     types: [published]
@@ -43,10 +43,10 @@ jobs:
       - name: Package
         shell: bash
         env:
-          KEBILIVE_TWITCH_CLIENT_ID: ${{ secrets.KEBILIVE_TWITCH_CLIENT_ID }}
-          KEBILIVE_YOUTUBE_CLIENT_ID: ${{ secrets.KEBILIVE_YOUTUBE_CLIENT_ID }}
-          KEBILIVE_YOUTUBE_CLIENT_SECRET: ${{ secrets.KEBILIVE_YOUTUBE_CLIENT_SECRET }}
-          KEBILIVE_KICK_CLIENT_ID: ${{ secrets.KEBILIVE_KICK_CLIENT_ID }}
+          RUSTLIVE_TWITCH_CLIENT_ID: ${{ secrets.RUSTLIVE_TWITCH_CLIENT_ID }}
+          RUSTLIVE_YOUTUBE_CLIENT_ID: ${{ secrets.RUSTLIVE_YOUTUBE_CLIENT_ID }}
+          RUSTLIVE_YOUTUBE_CLIENT_SECRET: ${{ secrets.RUSTLIVE_YOUTUBE_CLIENT_SECRET }}
+          RUSTLIVE_KICK_CLIENT_ID: ${{ secrets.RUSTLIVE_KICK_CLIENT_ID }}
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           if [ "v$VERSION" != "$TAG" ]; then
@@ -54,7 +54,7 @@ jobs:
             exit 1
           fi
           ./scripts/package-windows.sh
-          if [ ! -f "dist/KebiLive-$VERSION-windows-x64-setup.exe" ]; then
+          if [ ! -f "dist/RustLive-$VERSION-windows-x64-setup.exe" ]; then
             echo "::error::No se hizo el instalador"
             exit 1
           fi
@@ -62,20 +62,20 @@ jobs:
       - name: Sign the installer
         shell: bash
         env:
-          KEBILIVE_UPDATE_KEY: ${{ secrets.KEBILIVE_UPDATE_KEY }}
+          RUSTLIVE_UPDATE_KEY: ${{ secrets.RUSTLIVE_UPDATE_KEY }}
         run: |
-          if [ -z "$KEBILIVE_UPDATE_KEY" ]; then
-            echo "::error::Falta el secreto KEBILIVE_UPDATE_KEY: sin firma, las copias instaladas no se actualizan"
+          if [ -z "$RUSTLIVE_UPDATE_KEY" ]; then
+            echo "::error::Falta el secreto RUSTLIVE_UPDATE_KEY: sin firma, las copias instaladas no se actualizan"
             exit 1
           fi
-          node scripts/sign-update.mjs dist/KebiLive-*-windows-x64-setup.exe "$TAG"
+          node scripts/sign-update.mjs dist/RustLive-*-windows-x64-setup.exe "$TAG"
 
       - name: Upload to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$TAG" dist/KebiLive-*-windows-x64* --clobber
+          gh release upload "$TAG" dist/RustLive-*-windows-x64* --clobber
           # La descripción de la release, como la da la API: la app la lee de aquí
           # cuando la API le responde 403 por el límite de consultas por IP.
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > dist/latest.json

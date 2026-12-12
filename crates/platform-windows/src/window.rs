@@ -36,7 +36,7 @@ pub fn hide(id: isize) {
 pub fn show(id: isize) {
     // Traerla delante avisa a la ventana y espera su respuesta: desde otro hilo,
     // le llega cuando vuelve a atender sus mensajes.
-    let shown = std::thread::Builder::new().name("kebilive-show".into()).spawn(move || {
+    let shown = std::thread::Builder::new().name("rustlive-show".into()).spawn(move || {
         let window = handle(id);
         // SAFETY: como en `hide`.
         unsafe {

@@ -68,7 +68,7 @@ impl Recorder {
         let (bytes2, error2, delivery2) = (bytes.clone(), error.clone(), delivery.clone());
         let space_dir = PathBuf::from(dir);
         let worker = std::thread::Builder::new()
-            .name("kebilive-record".into())
+            .name("rustlive-record".into())
             .spawn(move || {
                 let mut state = Rebase::default();
                 let mut next_space_check = std::time::Instant::now();
@@ -191,7 +191,7 @@ fn check_free_space(dir: &Path) -> std::io::Result<()> {
 }
 
 fn unique_path(dir: &Path, ext: &str) -> PathBuf {
-    unique_named(dir, "KebiLive", ext)
+    unique_named(dir, "RustLive", ext)
 }
 
 /// «`name` fecha hora.`ext`» en `dir`, sin pisar un archivo que ya exista.
@@ -213,7 +213,7 @@ pub fn write_clip(dir: &str, label: &str, info: &StreamInfo, packets: &[MediaPac
     std::fs::create_dir_all(dir).with_context(|| trf!("No se pudo crear la carpeta {dir}", "Could not create the folder {dir}"))?;
     let dir_path = Path::new(dir);
     check_free_space(dir_path)?;
-    let path = unique_named(dir_path, &format!("KebiLive {label}"), "mp4");
+    let path = unique_named(dir_path, &format!("RustLive {label}"), "mp4");
     let file = File::create(&path).with_context(|| trf!("No se pudo crear {}", "Could not create {}", path.display()))?;
     let mut container = Mp4Writer::new(BufWriter::with_capacity(1 << 20, file), info)?;
     let mut state = Rebase::default();
@@ -1070,7 +1070,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = write_clip(dir.path().to_str().unwrap(), "Repetición", &info, &packets).unwrap();
         let name = path.file_name().unwrap().to_string_lossy().to_string();
-        assert!(name.starts_with("KebiLive Repetición ") && name.ends_with(".mp4"), "{name}");
+        assert!(name.starts_with("RustLive Repetición ") && name.ends_with(".mp4"), "{name}");
         let bytes = std::fs::read(&path).unwrap();
         let boxes = top_level_boxes(&bytes);
         let kinds: Vec<_> = boxes.iter().map(|(k, ..)| k.as_str()).collect();
@@ -1166,10 +1166,10 @@ mod tests {
     }
 
     /// Con el codificador de verdad: dos sesiones con perfiles distintos (otro
-    /// SPS) en el mismo MP4. `KEBILIVE_MP4_OUT` guarda el archivo para
+    /// SPS) en el mismo MP4. `RUSTLIVE_MP4_OUT` guarda el archivo para
     /// decodificarlo (p. ej. `ffmpeg -v error -i ARCHIVO -f null -`).
     #[test]
-    #[ignore = "codificador real; deja el MP4 en KEBILIVE_MP4_OUT"]
+    #[ignore = "codificador real; deja el MP4 en RUSTLIVE_MP4_OUT"]
     fn codec_change_mid_recording_with_real_encoders() {
         use crate::config::{EncoderKind, H264Profile, RateControl};
         use crate::engine::sys::test_frame;
@@ -1200,7 +1200,7 @@ mod tests {
         let (descriptions, stsc) = video_descriptions(&bytes);
         assert_eq!(descriptions, 2, "Main y High tienen SPS distintos");
         assert_eq!(stsc.len(), 2);
-        if let Some(path) = std::env::var_os("KEBILIVE_MP4_OUT") {
+        if let Some(path) = std::env::var_os("RUSTLIVE_MP4_OUT") {
             std::fs::write(path, &bytes).unwrap();
         }
     }

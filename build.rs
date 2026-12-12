@@ -1,11 +1,11 @@
 /// Ajustes que se incrustan al compilar (los leen `option_env!`). No van en el
 /// código: cada build usa los suyos, del entorno o de `.env.local` (ignorado por git).
 const BUILD_SETTINGS: [&str; 4] = [
-    "KEBILIVE_TWITCH_CLIENT_ID",
-    "KEBILIVE_YOUTUBE_CLIENT_ID",
-    "KEBILIVE_YOUTUBE_CLIENT_SECRET",
+    "RUSTLIVE_TWITCH_CLIENT_ID",
+    "RUSTLIVE_YOUTUBE_CLIENT_ID",
+    "RUSTLIVE_YOUTUBE_CLIENT_SECRET",
     // Solo el ID: el secreto de la app de Kick lo guarda el servidor de Kebi (src/kick/mod.rs).
-    "KEBILIVE_KICK_CLIENT_ID",
+    "RUSTLIVE_KICK_CLIENT_ID",
 ];
 
 fn main() {
@@ -57,13 +57,13 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "Desi"
-            VALUE "FileDescription", "KebiLive"
+            VALUE "CompanyName", "RonalSM"
+            VALUE "FileDescription", "RustLive"
             VALUE "FileVersion", "{version}"
-            VALUE "InternalName", "kebilive"
+            VALUE "InternalName", "rustlive"
             VALUE "LegalCopyright", "© 2026 Desi. Based on Midulive by midudev"
-            VALUE "OriginalFilename", "kebilive.exe"
-            VALUE "ProductName", "KebiLive"
+            VALUE "OriginalFilename", "rustlive.exe"
+            VALUE "ProductName", "RustLive"
             VALUE "ProductVersion", "{version}"
         END
     END
@@ -74,7 +74,7 @@ BEGIN
 END
 "#
     );
-    let path = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("kebilive.rc");
-    std::fs::write(&path, script).expect("no se pudo escribir kebilive.rc");
+    let path = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("rustlive.rc");
+    std::fs::write(&path, script).expect("no se pudo escribir rustlive.rc");
     embed_resource::compile(&path, embed_resource::NONE).manifest_optional().expect("no se pudieron compilar los recursos de Windows");
 }

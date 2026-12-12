@@ -41,7 +41,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 pub(super) fn frame_timings_enabled() -> bool {
-    std::env::var_os("KEBILIVE_FRAME_TIMINGS").is_some_and(|v| v == "1")
+    std::env::var_os("RUSTLIVE_FRAME_TIMINGS").is_some_and(|v| v == "1")
 }
 
 /// Arranca la captura de vídeo para `key`. La sesión se detiene al soltar el valor devuelto.

@@ -55,10 +55,10 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-/// `KEBILIVE_DEBUG_UI`: traza ticks y repintados del preview. Se lee una vez
+/// `RUSTLIVE_DEBUG_UI`: traza ticks y repintados del preview. Se lee una vez
 /// (consultar el entorno en cada frame toma un cerrojo global y reserva memoria).
 fn debug_ui() -> bool {
-    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("KEBILIVE_DEBUG_UI").is_some());
+    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var_os("RUSTLIVE_DEBUG_UI").is_some());
     *ON
 }
 
@@ -1961,12 +1961,12 @@ pub(super) fn tray_state(m: &MainView, hidden: bool) -> ::platform::tray::State 
     use ::platform::tray::Item;
     let (streaming, recording) = (m.engine.is_streaming(), m.engine.is_recording());
     let tooltip = match (streaming, recording) {
-        (true, true) => tr("KebiLive · En directo y grabando", "KebiLive · Live and recording"),
-        (true, false) => tr("KebiLive · En directo", "KebiLive · Live"),
-        (false, true) => tr("KebiLive · Grabando", "KebiLive · Recording"),
-        (false, false) => "KebiLive",
+        (true, true) => tr("RustLive · En directo y grabando", "RustLive · Live and recording"),
+        (true, false) => tr("RustLive · En directo", "RustLive · Live"),
+        (false, true) => tr("RustLive · Grabando", "RustLive · Recording"),
+        (false, false) => "RustLive",
     };
-    let mut menu = vec![Item::action(TRAY_OPEN, tr("Abrir KebiLive", "Open KebiLive"))];
+    let mut menu = vec![Item::action(TRAY_OPEN, tr("Abrir RustLive", "Open RustLive"))];
     if !hidden {
         // En cualquier momento, también sin directo: queda sólo el icono.
         menu.push(Item::action(TRAY_HIDE, tr("Ocultar la ventana", "Hide the window")));
@@ -1995,24 +1995,24 @@ pub(super) fn tray_state(m: &MainView, hidden: bool) -> ::platform::tray::State 
 
 /// Lo que se avisa junto al reloj tras emitir o grabar con un atajo: qué se
 /// pidió (`stream` o grabar), si estaba en marcha, si lo está ahora y si
-/// KebiLive preguntó antes de emitir.
+/// RustLive preguntó antes de emitir.
 pub(super) fn hotkey_notice(stream: bool, was: bool, now: bool, asks: bool) -> &'static str {
     match (stream, was, now) {
         (true, true, _) => tr("Retransmisión detenida.", "Stream stopped."),
         (true, false, true) => tr("Retransmisión iniciada.", "Stream started."),
         (true, false, false) if asks => tr(
-            "Hay algo que revisar antes de emitir: responde en la ventana de KebiLive.",
-            "There's something to check before streaming: answer in the KebiLive window.",
+            "Hay algo que revisar antes de emitir: responde en la ventana de RustLive.",
+            "There's something to check before streaming: answer in the RustLive window.",
         ),
         (true, false, false) => tr(
-            "No se pudo iniciar la retransmisión. Abre KebiLive para ver el motivo.",
-            "Couldn't start streaming. Open KebiLive to see why.",
+            "No se pudo iniciar la retransmisión. Abre RustLive para ver el motivo.",
+            "Couldn't start streaming. Open RustLive to see why.",
         ),
         (false, true, _) => tr("Grabación guardada.", "Recording saved."),
         (false, false, true) => tr("Grabación iniciada.", "Recording started."),
         (false, false, false) => tr(
-            "No se pudo iniciar la grabación. Abre KebiLive para ver el motivo.",
-            "Couldn't start recording. Open KebiLive to see why.",
+            "No se pudo iniciar la grabación. Abre RustLive para ver el motivo.",
+            "Couldn't start recording. Open RustLive to see why.",
         ),
     }
 }
@@ -2085,8 +2085,8 @@ fn watch_memory(main: Entity<MainView>, handle: AnyWindowHandle, cx: &mut App) {
             let main = main.clone();
             let shown = handle.update(cx, move |_, window, cx| {
                 let notification = Notification::warning(trf!(
-                    "KebiLive está usando {} MB de memoria. Se reabrieron las fuentes para liberarla; si vuelve a pasar, envía un reporte.",
-                    "KebiLive is using {} MB of memory. Sources were reopened to free it; if it happens again, send a report.",
+                    "RustLive está usando {} MB de memoria. Se reabrieron las fuentes para liberarla; si vuelve a pasar, envía un reporte.",
+                    "RustLive is using {} MB of memory. Sources were reopened to free it; if it happens again, send a report.",
                     private >> 20
                 ))
                 .title(tr("Demasiada memoria", "Too much memory"))
@@ -2122,8 +2122,8 @@ fn watch_gpu(main: Entity<MainView>, handle: AnyWindowHandle, cx: &mut App) {
             seen = resets;
             let shown = handle.update(cx, |_, window, cx| {
                 let notification = Notification::warning(tr(
-                    "La tarjeta gráfica se reinició (falló su controlador) y KebiLive se recuperó. Si pasa a menudo, prueba a actualizar el controlador o a elegir otra en Ajustes → Vídeo.",
-                    "The graphics card restarted (its driver failed) and KebiLive recovered. If it happens often, try updating the driver or choosing another one in Settings → Video.",
+                    "La tarjeta gráfica se reinició (falló su controlador) y RustLive se recuperó. Si pasa a menudo, prueba a actualizar el controlador o a elegir otra en Ajustes → Vídeo.",
+                    "The graphics card restarted (its driver failed) and RustLive recovered. If it happens often, try updating the driver or choosing another one in Settings → Video.",
                 ))
                 .title(tr("Se reinició la GPU", "The GPU restarted"));
                 window.push_notification(notification, cx);
@@ -2306,7 +2306,7 @@ impl Shell {
         // Con la ventana oculta nadie ve que el directo se cortó o terminó.
         if self.tray_live && !live && self.hidden {
             tray.notify(
-                "KebiLive",
+                "RustLive",
                 tr("La retransmisión o la grabación terminó.", "The stream or the recording ended."),
             );
         }
@@ -2347,7 +2347,7 @@ impl Shell {
         let notices = self.main.update(cx, |m, _| std::mem::take(&mut m.tray_notices));
         if let Some(tray) = &self.tray {
             for notice in &notices {
-                tray.notify("KebiLive", notice);
+                tray.notify("RustLive", notice);
             }
         }
     }
@@ -2402,7 +2402,7 @@ impl Shell {
             MouseAction::ToggleRecord => false,
             other => return self.main.update(cx, |m, cx| m.run_mouse_action(other, cx)),
         };
-        // Con KebiLive delante ya se ve lo que pasa; si no, se avisa junto al reloj.
+        // Con RustLive delante ya se ve lo que pasa; si no, se avisa junto al reloj.
         let seen = !self.hidden && window.is_window_active();
         let running = |m: &MainView| if stream { m.engine.is_streaming() } else { m.engine.is_recording() };
         let m = self.main.read(cx);
@@ -2418,7 +2418,7 @@ impl Shell {
         // El aviso de «terminó» de `sync_tray` sobraría: ya se dice aquí.
         self.tray_live = m.engine.is_streaming() || m.engine.is_recording();
         if !seen && !m.config.ui.quiet_hotkeys && let Some(tray) = &self.tray {
-            tray.notify("KebiLive", text);
+            tray.notify("RustLive", text);
         }
     }
 
@@ -2453,9 +2453,9 @@ impl Shell {
             if !self.told_hidden && let Some(tray) = &self.tray {
                 self.told_hidden = true;
                 let title = if streaming {
-                    tr("KebiLive sigue en directo", "KebiLive is still live")
+                    tr("RustLive sigue en directo", "RustLive is still live")
                 } else {
-                    tr("KebiLive sigue grabando", "KebiLive is still recording")
+                    tr("RustLive sigue grabando", "RustLive is still recording")
                 };
                 tray.notify(title, tr(
                     "La ventana se ocultó. Ábrela con un clic en el icono junto al reloj; con el botón derecho puedes detener o salir.",
@@ -2491,7 +2491,7 @@ impl Shell {
         self.close_state = CloseState::Confirming;
         let answer = window.prompt(
             PromptLevel::Warning,
-            tr("¿Quieres salir de KebiLive?", "Quit KebiLive?"),
+            tr("¿Quieres salir de RustLive?", "Quit RustLive?"),
             Some(detail),
             &[
                 PromptButton::cancel(tr("Cancelar", "Cancel")),
@@ -2620,7 +2620,7 @@ impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.close_state == CloseState::Stopping {
             return v_flex().size_full().bg(cx.theme().background).items_center().justify_center()
-                .child(tr("Cerrando KebiLive…", "Closing KebiLive…")).into_any_element();
+                .child(tr("Cerrando RustLive…", "Closing RustLive…")).into_any_element();
         }
         let main = &self.main;
         let top_style = StyleRefinement::default().w_full().h(px(TOP_HEIGHT)).flex_none();
@@ -2628,7 +2628,7 @@ impl Render for Shell {
         v_flex()
             .size_full()
             .bg(cx.theme().background)
-            .key_context("KebiLive")
+            .key_context("RustLive")
             .track_focus(&self.focus)
             // Arrastre del borde superior del panel inferior: cambia su altura.
             .on_drag_move(cx.listener(|this, ev: &DragMoveEvent<DockResize>, _, cx| {
@@ -2850,7 +2850,7 @@ impl Render for TopBar {
             .child(
                 h_flex()
                     .gap_2()
-                    .child(div().font_bold().text_sm().child("KebiLive"))
+                    .child(div().font_bold().text_sm().child("RustLive"))
                     .child(div().text_color(theme.muted_foreground).text_xs().child("/"))
                     .child(div().text_sm().text_color(theme.muted_foreground).child(m.config.active_scene().name.clone())),
             )
@@ -3442,8 +3442,8 @@ impl Render for PreviewView {
                                         "The stream and the recording carry on.",
                                     ),
                                     PreviewPause::Covered => tr(
-                                        "Otra ventana tapa KebiLive. Vuelve sola en cuanto se ve.",
-                                        "Another window covers KebiLive. It comes back as soon as it shows.",
+                                        "Otra ventana tapa RustLive. Vuelve sola en cuanto se ve.",
+                                        "Another window covers RustLive. It comes back as soon as it shows.",
                                     ),
                                 }))
                                 .when(pause == PreviewPause::Asked, |el| {
@@ -4075,8 +4075,8 @@ pub fn preflight_problems(config: &Config, mic_live: bool, health: &[(u64, Frame
     } else if audio.mic_enabled && !mic_live {
         problems.push(
             tr(
-                "El micrófono no recibe señal: revisa que esté conectado y que KebiLive tenga permiso.",
-                "The microphone has no signal: check that it's connected and that KebiLive has permission.",
+                "El micrófono no recibe señal: revisa que esté conectado y que RustLive tenga permiso.",
+                "The microphone has no signal: check that it's connected and that RustLive has permission.",
             )
             .into(),
         );

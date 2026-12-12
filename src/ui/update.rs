@@ -1,4 +1,4 @@
-//! Versiones nuevas de KebiLive: se buscan al abrir la app y cada pocas horas, se
+//! Versiones nuevas de RustLive: se buscan al abrir la app y cada pocas horas, se
 //! anuncian con un botón animado en la barra superior y, al pulsarlo, se
 //! descargan, se verifican y la app se reinicia en la nueva. Nunca durante un
 //! directo o una grabación: hasta que acaben, el botón espera.
@@ -107,8 +107,8 @@ impl Updater {
             return;
         }
         self.checking = true;
-        // `KEBILIVE_UPDATE_FROM=0.1.0` hace como si fuera esa versión, para ensayar una actualización.
-        let current = std::env::var("KEBILIVE_UPDATE_FROM")
+        // `RUSTLIVE_UPDATE_FROM=0.1.0` hace como si fuera esa versión, para ensayar una actualización.
+        let current = std::env::var("RUSTLIVE_UPDATE_FROM")
             .ok()
             .and_then(|v| Version::parse(&v))
             .unwrap_or_else(Version::current);
@@ -126,7 +126,7 @@ impl Updater {
                 let new = self.release.as_ref() != Some(&release);
                 // Una descarga en curso o terminada sigue con la versión que tenía.
                 if new && matches!(self.phase, Phase::Idle | Phase::Available | Phase::Failed(_)) {
-                    log::info!("Versión nueva disponible: KebiLive {}", release.version);
+                    log::info!("Versión nueva disponible: RustLive {}", release.version);
                     self.release = Some(release);
                     self.phase = Phase::Available;
                     cx.notify();
@@ -135,8 +135,8 @@ impl Updater {
                     let version = self.release.as_ref().map(|r| r.version.to_string()).unwrap_or_default();
                     self.toast(
                         Notification::info(trf!(
-                            "KebiLive {version} está disponible. Pulsa «Actualizar», arriba a la derecha.",
-                            "KebiLive {version} is available. Click “Update” at the top right."
+                            "RustLive {version} está disponible. Pulsa «Actualizar», arriba a la derecha.",
+                            "RustLive {version} is available. Click “Update” at the top right."
                         ))
                         .title(tr("Versión nueva", "New version")),
                         cx,
@@ -239,14 +239,14 @@ impl Updater {
         if let Err(error) = update::install_when_closed(&new_app, &app) {
             return self.fail(error, cx);
         }
-        log::info!("KebiLive {} lista: se instala al cerrar la app", release.version);
+        log::info!("RustLive {} lista: se instala al cerrar la app", release.version);
         self.phase = Phase::Installing;
         cx.notify();
         cx.defer(|cx| cx.dispatch_action(&super::Quit));
     }
 
     fn fail(&mut self, error: anyhow::Error, cx: &mut Context<Self>) {
-        log::warn!("No se pudo actualizar KebiLive: {error:#}");
+        log::warn!("No se pudo actualizar RustLive: {error:#}");
         if let Some(app) = self.app.clone() {
             cx.background_spawn(async move { update::clean_leftovers(&app) }).detach();
         }
@@ -346,7 +346,7 @@ fn record_version(main: &Entity<MainView>, cx: &mut App) {
 /// el perfil, como una línea de tiempo de la más nueva a la más antigua.
 pub fn open_whats_new(changes: Rc<[Changes]>, from: Version, window: &mut Window, cx: &mut App) {
     let Some(newest) = changes.first() else { return };
-    let title = trf!("Ya tienes KebiLive {}", "You're on KebiLive {}", newest.version);
+    let title = trf!("Ya tienes RustLive {}", "You're on RustLive {}", newest.version);
     let lead = if changes.len() > 1 {
         trf!("Esto es lo que ha cambiado desde la {from}.", "Here's what changed since {from}.")
     } else {
@@ -576,18 +576,18 @@ pub fn button(updater: &Entity<Updater>, live: bool, cx: &App) -> Option<AnyElem
         Phase::Available if live => (tr("Actualizar", "Update").into(), wait_live.into(), false),
         Phase::Available => (
             tr("Actualizar", "Update").into(),
-            tr("Descarga la versión nueva y reinicia KebiLive.", "Downloads the new version and restarts KebiLive.").into(),
+            tr("Descarga la versión nueva y reinicia RustLive.", "Downloads the new version and restarts RustLive.").into(),
             true,
         ),
         Phase::Downloading(fraction) => (
             format!("{} %", (fraction * 100.).floor() as u32).into(),
-            trf!("Descargando KebiLive {version}…", "Downloading KebiLive {version}…").into(),
+            trf!("Descargando RustLive {version}…", "Downloading RustLive {version}…").into(),
             false,
         ),
         Phase::Ready(_) if live => (tr("Reiniciar", "Restart").into(), wait_live.into(), false),
         Phase::Ready(_) => (
             tr("Reiniciar", "Restart").into(),
-            trf!("Reinicia KebiLive en la versión {version}.", "Restarts KebiLive on version {version}.").into(),
+            trf!("Reinicia RustLive en la versión {version}.", "Restarts RustLive on version {version}.").into(),
             true,
         ),
         Phase::Installing => (tr("Reiniciando…", "Restarting…").into(), SharedString::default(), false),
@@ -603,7 +603,7 @@ pub fn button(updater: &Entity<Updater>, live: bool, cx: &App) -> Option<AnyElem
     };
     let failed = matches!(u.phase, Phase::Failed(_));
     let color = if failed { palette::warn() } else { accent };
-    let mut tip = vec![trf!("KebiLive {version}", "KebiLive {version}")];
+    let mut tip = vec![trf!("RustLive {version}", "RustLive {version}")];
     tip.extend(highlights(&release.notes));
     if !hint.is_empty() {
         tip.push(String::new());

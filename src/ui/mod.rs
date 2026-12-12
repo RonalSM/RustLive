@@ -30,7 +30,7 @@ use gpui_kit::*;
 use std::borrow::Cow;
 
 actions!(
-    kebilive,
+    rustlive,
     [
         Quit, ShowAbout, OpenSettings, ToggleStream, ToggleRecord, DeleteSelected, NudgeLeft, NudgeRight, NudgeUp, NudgeDown,
         Scene1, Scene2, Scene3, Scene4, Scene5, Scene6, Scene7, Scene8, Scene9, Undo, Redo, CopyItem, PasteItem,
@@ -82,42 +82,42 @@ pub enum AppIcon {
 impl AppIcon {
     fn path(self) -> &'static str {
         match self {
-            AppIcon::Monitor => "kebilive/monitor.svg",
-            AppIcon::Window => "kebilive/window.svg",
-            AppIcon::Camera => "kebilive/camera.svg",
-            AppIcon::Image => "kebilive/image.svg",
-            AppIcon::Type => "kebilive/type.svg",
-            AppIcon::Lock => "kebilive/lock.svg",
-            AppIcon::Unlock => "kebilive/unlock.svg",
-            AppIcon::Volume => "kebilive/volume.svg",
-            AppIcon::VolumeOff => "kebilive/volume-off.svg",
-            AppIcon::MicOff => "kebilive/mic-off.svg",
-            AppIcon::Radio => "kebilive/radio.svg",
-            AppIcon::Record => "kebilive/record.svg",
-            AppIcon::Pencil => "kebilive/pencil.svg",
-            AppIcon::Layers => "kebilive/layers.svg",
-            AppIcon::Timer => "kebilive/timer.svg",
-            AppIcon::Play => "kebilive/play.svg",
-            AppIcon::Pause => "kebilive/pause.svg",
-            AppIcon::RotateCcw => "kebilive/rotate-ccw.svg",
-            AppIcon::Film => "kebilive/film.svg",
-            AppIcon::MessageSquare => "kebilive/message-square.svg",
-            AppIcon::MessagesSquare => "kebilive/messages-square.svg",
-            AppIcon::Send => "kebilive/send.svg",
-            AppIcon::LogIn => "kebilive/log-in.svg",
-            AppIcon::Wrench => "kebilive/wrench.svg",
-            AppIcon::BadgeCheck => "kebilive/badge-check.svg",
-            AppIcon::MonitorUp => "kebilive/monitor-up.svg",
-            AppIcon::Blend => "kebilive/blend.svg",
-            AppIcon::Smartphone => "kebilive/smartphone.svg",
-            AppIcon::Megaphone => "kebilive/megaphone.svg",
-            AppIcon::Gift => "kebilive/gift.svg",
-            AppIcon::Users => "kebilive/users.svg",
-            AppIcon::Flame => "kebilive/flame.svg",
-            AppIcon::Sparkles => "kebilive/sparkles.svg",
-            AppIcon::Star => "kebilive/star.svg",
-            AppIcon::FolderPlus => "kebilive/folder-plus.svg",
-            AppIcon::Power => "kebilive/power.svg",
+            AppIcon::Monitor => "rustlive/monitor.svg",
+            AppIcon::Window => "rustlive/window.svg",
+            AppIcon::Camera => "rustlive/camera.svg",
+            AppIcon::Image => "rustlive/image.svg",
+            AppIcon::Type => "rustlive/type.svg",
+            AppIcon::Lock => "rustlive/lock.svg",
+            AppIcon::Unlock => "rustlive/unlock.svg",
+            AppIcon::Volume => "rustlive/volume.svg",
+            AppIcon::VolumeOff => "rustlive/volume-off.svg",
+            AppIcon::MicOff => "rustlive/mic-off.svg",
+            AppIcon::Radio => "rustlive/radio.svg",
+            AppIcon::Record => "rustlive/record.svg",
+            AppIcon::Pencil => "rustlive/pencil.svg",
+            AppIcon::Layers => "rustlive/layers.svg",
+            AppIcon::Timer => "rustlive/timer.svg",
+            AppIcon::Play => "rustlive/play.svg",
+            AppIcon::Pause => "rustlive/pause.svg",
+            AppIcon::RotateCcw => "rustlive/rotate-ccw.svg",
+            AppIcon::Film => "rustlive/film.svg",
+            AppIcon::MessageSquare => "rustlive/message-square.svg",
+            AppIcon::MessagesSquare => "rustlive/messages-square.svg",
+            AppIcon::Send => "rustlive/send.svg",
+            AppIcon::LogIn => "rustlive/log-in.svg",
+            AppIcon::Wrench => "rustlive/wrench.svg",
+            AppIcon::BadgeCheck => "rustlive/badge-check.svg",
+            AppIcon::MonitorUp => "rustlive/monitor-up.svg",
+            AppIcon::Blend => "rustlive/blend.svg",
+            AppIcon::Smartphone => "rustlive/smartphone.svg",
+            AppIcon::Megaphone => "rustlive/megaphone.svg",
+            AppIcon::Gift => "rustlive/gift.svg",
+            AppIcon::Users => "rustlive/users.svg",
+            AppIcon::Flame => "rustlive/flame.svg",
+            AppIcon::Sparkles => "rustlive/sparkles.svg",
+            AppIcon::Star => "rustlive/star.svg",
+            AppIcon::FolderPlus => "rustlive/folder-plus.svg",
+            AppIcon::Power => "rustlive/power.svg",
         }
     }
 
@@ -128,7 +128,7 @@ impl AppIcon {
 
 macro_rules! embedded_icons {
     ($($name:literal),* $(,)?) => {
-        &[$((concat!("kebilive/", $name, ".svg"),
+        &[$((concat!("rustlive/", $name, ".svg"),
             include_bytes!(concat!("../../resources/icons/", $name, ".svg")) as &[u8])),*]
     };
 }
@@ -143,13 +143,13 @@ const ICONS: &[(&str, &[u8])] = embedded_icons![
 /// Logos oficiales a color (Simple Icons, CC0). Se pintan con `img()`, que
 /// respeta los colores del SVG; `svg()` sólo admite un color.
 const PLATFORM_LOGOS: &[(&str, &[u8])] = &[
-    ("kebilive/platforms/youtube.svg", include_bytes!("../../resources/platforms/youtube.svg")),
-    ("kebilive/platforms/twitch.svg", include_bytes!("../../resources/platforms/twitch.svg")),
-    ("kebilive/platforms/kick.svg", include_bytes!("../../resources/platforms/kick.svg")),
-    ("kebilive/platforms/instagram.svg", include_bytes!("../../resources/platforms/instagram.svg")),
-    ("kebilive/platforms/tiktok.svg", include_bytes!("../../resources/platforms/tiktok.svg")),
-    ("kebilive/platforms/x.svg", include_bytes!("../../resources/platforms/x.svg")),
-    ("kebilive/platforms/facebook.svg", include_bytes!("../../resources/platforms/facebook.svg")),
+    ("rustlive/platforms/youtube.svg", include_bytes!("../../resources/platforms/youtube.svg")),
+    ("rustlive/platforms/twitch.svg", include_bytes!("../../resources/platforms/twitch.svg")),
+    ("rustlive/platforms/kick.svg", include_bytes!("../../resources/platforms/kick.svg")),
+    ("rustlive/platforms/instagram.svg", include_bytes!("../../resources/platforms/instagram.svg")),
+    ("rustlive/platforms/tiktok.svg", include_bytes!("../../resources/platforms/tiktok.svg")),
+    ("rustlive/platforms/x.svg", include_bytes!("../../resources/platforms/x.svg")),
+    ("rustlive/platforms/facebook.svg", include_bytes!("../../resources/platforms/facebook.svg")),
 ];
 
 /// Morado de Twitch.
@@ -158,7 +158,7 @@ pub const TWITCH_PURPLE: u32 = 0x9146FF;
 /// Logo de Twitch de un solo color (el del texto), como los demás iconos: el
 /// contorno con los ojos (el logo a color, como máscara, sale macizo).
 pub fn twitch_glyph() -> Icon {
-    Icon::default().path("kebilive/twitch.svg")
+    Icon::default().path("rustlive/twitch.svg")
 }
 
 /// Logo de la plataforma a 18 px. RTMP personalizado usa un icono genérico.
@@ -168,13 +168,13 @@ pub fn platform_logo(platform: Platform, muted: Hsla) -> AnyElement {
 
 pub fn platform_logo_sized(platform: Platform, size: f32, muted: Hsla) -> AnyElement {
     let path = match platform {
-        Platform::YouTube => "kebilive/platforms/youtube.svg",
-        Platform::Twitch => "kebilive/platforms/twitch.svg",
-        Platform::Kick => "kebilive/platforms/kick.svg",
-        Platform::Instagram => "kebilive/platforms/instagram.svg",
-        Platform::TikTok => "kebilive/platforms/tiktok.svg",
-        Platform::X => "kebilive/platforms/x.svg",
-        Platform::Facebook => "kebilive/platforms/facebook.svg",
+        Platform::YouTube => "rustlive/platforms/youtube.svg",
+        Platform::Twitch => "rustlive/platforms/twitch.svg",
+        Platform::Kick => "rustlive/platforms/kick.svg",
+        Platform::Instagram => "rustlive/platforms/instagram.svg",
+        Platform::TikTok => "rustlive/platforms/tiktok.svg",
+        Platform::X => "rustlive/platforms/x.svg",
+        Platform::Facebook => "rustlive/platforms/facebook.svg",
         Platform::Custom => {
             return div()
                 .flex()
@@ -313,32 +313,32 @@ fn bind_keys(cx: &mut App) {
         KeyBinding::new(key!("+"), ChatZoomIn, None),
         KeyBinding::new(key!("="), ChatZoomIn, None),
         KeyBinding::new(key!("-"), ChatZoomOut, None),
-        KeyBinding::new("backspace", DeleteSelected, Some("KebiLive")),
-        KeyBinding::new("delete", DeleteSelected, Some("KebiLive")),
-        KeyBinding::new("left", NudgeLeft, Some("KebiLive")),
-        KeyBinding::new("right", NudgeRight, Some("KebiLive")),
-        KeyBinding::new("up", NudgeUp, Some("KebiLive")),
-        KeyBinding::new("down", NudgeDown, Some("KebiLive")),
+        KeyBinding::new("backspace", DeleteSelected, Some("RustLive")),
+        KeyBinding::new("delete", DeleteSelected, Some("RustLive")),
+        KeyBinding::new("left", NudgeLeft, Some("RustLive")),
+        KeyBinding::new("right", NudgeRight, Some("RustLive")),
+        KeyBinding::new("up", NudgeUp, Some("RustLive")),
+        KeyBinding::new("down", NudgeDown, Some("RustLive")),
         // En el contexto de la ventana principal: dentro de un campo de texto
         // ganan los atajos propios del campo (deshacer texto, copiar texto).
-        KeyBinding::new(key!("z"), Undo, Some("KebiLive")),
-        KeyBinding::new(key!("shift-z"), Redo, Some("KebiLive")),
-        KeyBinding::new(key!("y"), Redo, Some("KebiLive")),
-        KeyBinding::new(key!("c"), CopyItem, Some("KebiLive")),
-        KeyBinding::new(key!("v"), PasteItem, Some("KebiLive")),
+        KeyBinding::new(key!("z"), Undo, Some("RustLive")),
+        KeyBinding::new(key!("shift-z"), Redo, Some("RustLive")),
+        KeyBinding::new(key!("y"), Redo, Some("RustLive")),
+        KeyBinding::new(key!("c"), CopyItem, Some("RustLive")),
+        KeyBinding::new(key!("v"), PasteItem, Some("RustLive")),
     ]);
 }
 
 /// Menús de la app, en el idioma actual (se rehacen al cambiarlo).
 pub fn set_menus(cx: &mut App) {
     cx.set_menus([
-        Menu::new("KebiLive").items([
-            MenuItem::action(tr("Acerca de KebiLive", "About KebiLive"), ShowAbout),
+        Menu::new("RustLive").items([
+            MenuItem::action(tr("Acerca de RustLive", "About RustLive"), ShowAbout),
             MenuItem::action(tr("Buscar actualizaciones…", "Check for Updates…"), CheckForUpdates),
             MenuItem::separator(),
             MenuItem::action(tr("Ajustes…", "Settings…"), OpenSettings),
             MenuItem::separator(),
-            MenuItem::action(tr("Salir de KebiLive", "Quit KebiLive"), Quit),
+            MenuItem::action(tr("Salir de RustLive", "Quit RustLive"), Quit),
         ]),
         Menu::new(tr("Edición", "Edit")).items([
             MenuItem::action(tr("Deshacer", "Undo"), Undo),

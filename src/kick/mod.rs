@@ -10,7 +10,7 @@ pub mod chat;
 use crate::config::KickClient;
 use api::Exchange;
 
-/// Servidor de Kebi que canjea las sesiones de la app de Kick de KebiLive.
+/// Servidor de Kebi que canjea las sesiones de la app de Kick de RustLive.
 const SERVER: &str = "https://api.bitdock.dev";
 
 /// App de Kick con la que se inicia sesión y quién canjea sus códigos.
@@ -31,26 +31,26 @@ fn setting(var: &str, built: Option<&str>) -> Option<String> {
         .filter(|v| !v.is_empty())
 }
 
-/// El servidor de Kebi (`KEBILIVE_KICK_SERVER` lo cambia, para probar).
+/// El servidor de Kebi (`RUSTLIVE_KICK_SERVER` lo cambia, para probar).
 pub fn server() -> String {
-    setting("KEBILIVE_KICK_SERVER", None).unwrap_or_else(|| SERVER.to_string())
+    setting("RUSTLIVE_KICK_SERVER", None).unwrap_or_else(|| SERVER.to_string())
 }
 
-/// Si la compilación trae la app de Kick de KebiLive.
+/// Si la compilación trae la app de Kick de RustLive.
 pub fn has_built_in() -> bool {
-    setting("KEBILIVE_KICK_CLIENT_ID", option_env!("KEBILIVE_KICK_CLIENT_ID")).is_some()
+    setting("RUSTLIVE_KICK_CLIENT_ID", option_env!("RUSTLIVE_KICK_CLIENT_ID")).is_some()
 }
 
-/// La app de Kick de KebiLive, si la compilación trae su Client ID (que no es
+/// La app de Kick de RustLive, si la compilación trae su Client ID (que no es
 /// secreto). Su secreto no viaja en la app: los códigos y las renovaciones los
-/// canjea el servidor de Kebi (`KEBILIVE_KICK_SERVER` lo cambia, para probar).
+/// canjea el servidor de Kebi (`RUSTLIVE_KICK_SERVER` lo cambia, para probar).
 pub fn built_in(saved: &KickClient) -> Option<Credentials> {
-    let id = setting("KEBILIVE_KICK_CLIENT_ID", option_env!("KEBILIVE_KICK_CLIENT_ID"))?;
+    let id = setting("RUSTLIVE_KICK_CLIENT_ID", option_env!("RUSTLIVE_KICK_CLIENT_ID"))?;
     let base = server();
     Some(Credentials { id, exchange: Exchange::Server { base, install: saved.install.clone() } })
 }
 
-/// La app de KebiLive o, si la compilación no la trae, la pegada en Ajustes
+/// La app de RustLive o, si la compilación no la trae, la pegada en Ajustes
 /// (con sus dos valores; esa canjea directamente con Kick).
 pub fn credentials(saved: &KickClient) -> Option<Credentials> {
     built_in(saved).or_else(|| {

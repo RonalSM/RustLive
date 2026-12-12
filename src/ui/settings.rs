@@ -201,7 +201,7 @@ impl Render for SettingsNav {
                     .on_click(move |_, _, cx| view.update(cx, |this, cx| this.set_tab(ix, cx)))
             }))
             .child(div().flex_1())
-            .child(div().px_2().text_xs().text_color(theme.muted_foreground).child(concat!("KebiLive ", env!("CARGO_PKG_VERSION"))))
+            .child(div().px_2().text_xs().text_color(theme.muted_foreground).child(concat!("RustLive ", env!("CARGO_PKG_VERSION"))))
     }
 }
 
@@ -737,9 +737,9 @@ fn twitch_block(ix: usize, dest: &Destination, main: &Entity<MainView>, m: &Main
                 .child(Switch::new(("enhanced", ix)).small().checked(dest.enhanced).on_change(set_twitch(&main, id, TwitchOption::Enhanced))),
         )
         .child(hint(tr(
-            "KebiLive codifica aquí las calidades que pide Twitch (con el codificador de la tarjeta gráfica, sin CPU) y las envía juntas: \
+            "RustLive codifica aquí las calidades que pide Twitch (con el codificador de la tarjeta gráfica, sin CPU) y las envía juntas: \
              tus espectadores eligen calidad sin depender de la transcodificación de Twitch.",
-            "KebiLive encodes the qualities Twitch asks for here (on the graphics card's encoder, no CPU) and sends them \
+            "RustLive encodes the qualities Twitch asks for here (on the graphics card's encoder, no CPU) and sends them \
              together: your viewers pick a quality without relying on Twitch transcoding.",
         )))
         .when(dest.enhanced, |el| {
@@ -1372,8 +1372,8 @@ impl SettingsView {
         }
         let using = ::platform::d3d::Device::shared().map(|d| d.name().to_string()).unwrap_or_else(|| "—".into());
         let hint = trf!(
-            "Se aplica al volver a abrir KebiLive. Ahora usa: {using}. Codifica con la misma si puede.",
-            "Applies when you reopen KebiLive. Now using: {using}. It encodes on the same one when it can."
+            "Se aplica al volver a abrir RustLive. Ahora usa: {using}. Codifica con la misma si puede.",
+            "Applies when you reopen RustLive. Now using: {using}. It encodes on the same one when it can."
         );
         Some(row_owned_hint(
             tr("GPU", "GPU"),
@@ -1550,8 +1550,8 @@ impl SettingsView {
                     row(
                         tr("Recordar los últimos segundos", "Remember the last seconds"),
                         Some(tr(
-                            "Mientras emites o grabas, KebiLive guarda en memoria lo último que salió. «Guardar repetición», en Controles o con un atajo de teclado, lo deja como vídeo en la carpeta de grabaciones. No usa más tarjeta gráfica: aprovecha lo que ya se codifica.",
-                            "While you stream or record, KebiLive keeps the latest output in memory. “Save replay”, in Controls or with a keyboard shortcut, leaves it as a video in the recordings folder. It uses no extra graphics card: it reuses what is already being encoded.",
+                            "Mientras emites o grabas, RustLive guarda en memoria lo último que salió. «Guardar repetición», en Controles o con un atajo de teclado, lo deja como vídeo en la carpeta de grabaciones. No usa más tarjeta gráfica: aprovecha lo que ya se codifica.",
+                            "While you stream or record, RustLive keeps the latest output in memory. “Save replay”, in Controls or with a keyboard shortcut, leaves it as a video in the recordings folder. It uses no extra graphics card: it reuses what is already being encoded.",
                         )),
                         Switch::new("replay")
                             .checked(replay)
@@ -1724,7 +1724,7 @@ impl SettingsView {
                     ),
                     row_owned_hint(
                         tr("Versión", "Version"),
-                        trf!("Tienes KebiLive {}.", "You have KebiLive {}.", env!("CARGO_PKG_VERSION")),
+                        trf!("Tienes RustLive {}.", "You have RustLive {}.", env!("CARGO_PKG_VERSION")),
                         Button::new("check-updates-now")
                             .small()
                             .outline()
@@ -1741,8 +1741,8 @@ impl SettingsView {
                     row(
                         tr("Seguir en directo al cerrar la ventana", "Stay live when the window closes"),
                         Some(tr(
-                            "Con un directo o una grabación en marcha, la X oculta KebiLive y queda su icono junto al reloj: un clic la abre y el botón derecho deja cambiar de escena, detener o salir. Sin directo, la X cierra la app.",
-                            "With a stream or a recording running, the X hides KebiLive and leaves its icon next to the clock: a click opens it and a right-click lets you switch scenes, stop or quit. With no stream, the X closes the app.",
+                            "Con un directo o una grabación en marcha, la X oculta RustLive y queda su icono junto al reloj: un clic la abre y el botón derecho deja cambiar de escena, detener o salir. Sin directo, la X cierra la app.",
+                            "With a stream or a recording running, the X hides RustLive and leaves its icon next to the clock: a click opens it and a right-click lets you switch scenes, stop or quit. With no stream, the X closes the app.",
                         )),
                         Switch::new("close-to-tray")
                             .checked(!ui.close_quits_live)
@@ -1752,8 +1752,8 @@ impl SettingsView {
                     row(
                         tr("Pausar la vista previa si no se ve", "Pause the preview when it can't be seen"),
                         Some(tr(
-                            "Mientras otra ventana tapa KebiLive entera (un juego a pantalla completa), la vista previa deja de dibujarse y la tarjeta gráfica queda para el juego y el directo. Vuelve sola.",
-                            "While another window covers KebiLive completely (a full screen game), the preview stops drawing and the graphics card is left for the game and the stream. It comes back by itself.",
+                            "Mientras otra ventana tapa RustLive entera (un juego a pantalla completa), la vista previa deja de dibujarse y la tarjeta gráfica queda para el juego y el directo. Vuelve sola.",
+                            "While another window covers RustLive completely (a full screen game), the preview stops drawing and the graphics card is left for the game and the stream. It comes back by itself.",
                         )),
                         Switch::new("pause-covered-preview")
                             .checked(!ui.preview_while_covered)
@@ -1792,7 +1792,7 @@ impl SettingsView {
                         cx,
                     ),
                     row(
-                        tr("Acerca de KebiLive", "About KebiLive"),
+                        tr("Acerca de RustLive", "About RustLive"),
                         Some(tr("Versión, licencia y créditos.", "Version, license and credits.")),
                         Button::new("show-about")
                             .small()
@@ -1816,8 +1816,8 @@ impl SettingsView {
                         el.child(
                             notice(
                                 tr(
-                                    "Falta el permiso de Accesibilidad: actívalo para KebiLive en Ajustes del Sistema.",
-                                    "Accessibility permission missing: turn it on for KebiLive in System Settings.",
+                                    "Falta el permiso de Accesibilidad: actívalo para RustLive en Ajustes del Sistema.",
+                                    "Accessibility permission missing: turn it on for RustLive in System Settings.",
                                 ),
                                 cx,
                             )
@@ -1998,8 +1998,8 @@ impl SettingsView {
             .child(card(rows, cx))
             .child(footnote(
                 tr(
-                    "KebiLive cambia de escena cuando un programa se abre o se cierra. La partida de un juego suele ser un programa aparte de su cliente: se abre con la pantalla de carga y se cierra al terminar. Así pasas sola a la escena del juego y vuelves a la de espera.",
-                    "KebiLive switches scene when a program opens or closes. A game's match is usually a separate program from its client: it opens with the loading screen and closes when the match ends. That takes you to the game scene and back to the waiting one by itself.",
+                    "RustLive cambia de escena cuando un programa se abre o se cierra. La partida de un juego suele ser un programa aparte de su cliente: se abre con la pantalla de carga y se cierra al terminar. Así pasas sola a la escena del juego y vuelves a la de espera.",
+                    "RustLive switches scene when a program opens or closes. A game's match is usually a separate program from its client: it opens with the loading screen and closes when the match ends. That takes you to the game scene and back to the waiting one by itself.",
                 ),
                 cx,
             ))
@@ -2086,8 +2086,8 @@ impl SettingsView {
             rows.push(row(
                 tr("Avisar de lo que hace un atajo", "Tell me what a shortcut did"),
                 Some(tr(
-                    "Sin KebiLive delante, un aviso junto al reloj dice si el directo o la grabación empezó o se detuvo, o si se guardó la repetición.",
-                    "Without KebiLive in front, a notice next to the clock says whether the stream or the recording started or stopped, or the replay was saved.",
+                    "Sin RustLive delante, un aviso junto al reloj dice si el directo o la grabación empezó o se detuvo, o si se guardó la repetición.",
+                    "Without RustLive in front, a notice next to the clock says whether the stream or the recording started or stopped, or the replay was saved.",
                 )),
                 Switch::new("hotkey-notices")
                     .checked(!m.config.ui.quiet_hotkeys)
@@ -2151,7 +2151,7 @@ fn key_actions(scenes: &[(u64, String)]) -> Vec<(String, MouseAction)> {
     out.extend([
         (tr("Iniciar o detener la retransmisión", "Start or stop streaming").to_string(), MouseAction::ToggleStream),
         (tr("Iniciar o detener la grabación", "Start or stop recording").into(), MouseAction::ToggleRecord),
-        (tr("Mostrar u ocultar KebiLive", "Show or hide KebiLive").into(), MouseAction::ToggleWindow),
+        (tr("Mostrar u ocultar RustLive", "Show or hide RustLive").into(), MouseAction::ToggleWindow),
         (tr("Guardar la repetición instantánea", "Save the instant replay").into(), MouseAction::SaveReplay),
     ]);
     out

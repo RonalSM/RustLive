@@ -464,7 +464,7 @@ impl Inner {
         };
         let inner = Arc::downgrade(self);
         let key = key.clone();
-        platform::process::spawn_detached("kebilive-reopen", move || {
+        platform::process::spawn_detached("rustlive-reopen", move || {
             drop(old);
             let Some(inner) = inner.upgrade() else { return };
             let video = inner.video.lock().clone();
@@ -513,7 +513,7 @@ impl Inner {
         if !removed.is_empty() {
             // Cerrar una cámara o una captura puede tardar: nunca en el hilo de
             // composición (al acabar una transición) ni en el de la interfaz.
-            platform::process::spawn_detached("kebilive-close-capture", move || drop(removed));
+            platform::process::spawn_detached("rustlive-close-capture", move || drop(removed));
         }
         for key in needed {
             if captures.contains_key(&key) {
@@ -624,7 +624,7 @@ impl Engine {
         let (adapt_tx, adapt_rx) = crossbeam_channel::bounded(1);
         let weak = Arc::downgrade(&inner);
         std::thread::Builder::new()
-            .name("kebilive-bitrate".into())
+            .name("rustlive-bitrate".into())
             .spawn(move || {
                 let mut next_revive = Instant::now();
                 while adapt_rx.recv().is_ok() {
@@ -640,7 +640,7 @@ impl Engine {
             .expect("spawn bitrate thread");
         let weak = Arc::downgrade(&inner);
         std::thread::Builder::new()
-            .name("kebilive-compositor".into())
+            .name("rustlive-compositor".into())
             .spawn(move || compositor_loop(weak, adapt_tx))
             .expect("spawn compositor thread");
         let engine = Self { inner };
@@ -742,7 +742,7 @@ impl Engine {
         if restart_captures {
             let old: Vec<_> = self.inner.captures.lock().drain().map(|(_, v)| v).collect();
             if !old.is_empty() {
-                platform::process::spawn_detached("kebilive-close-capture", move || drop(old));
+                platform::process::spawn_detached("rustlive-close-capture", move || drop(old));
             }
             self.inner.sync_captures();
         }
@@ -783,7 +783,7 @@ impl Engine {
     pub fn restart_capture(&self, kind: &SourceKind) {
         if let Some(key) = CaptureKey::for_source(kind) {
             if let Some(removed) = self.inner.captures.lock().remove(&key) {
-                platform::process::spawn_detached("kebilive-close-capture", move || drop(removed));
+                platform::process::spawn_detached("rustlive-close-capture", move || drop(removed));
             }
             self.inner.sync_captures();
         }
@@ -802,7 +802,7 @@ impl Engine {
         let have_mic = sessions.mic.as_ref().map(|(device, _)| device.clone());
         if want_mic != have_mic {
             if let Some((_, old)) = sessions.mic.take() {
-                platform::process::spawn_detached("kebilive-close-capture", move || drop(old));
+                platform::process::spawn_detached("rustlive-close-capture", move || drop(old));
             }
             mixer.mic.clear();
             if let Some(device) = want_mic
@@ -814,7 +814,7 @@ impl Engine {
         // Audio del sistema
         if audio.system_enabled != sessions.system.is_some() {
             if let Some(old) = sessions.system.take() {
-                platform::process::spawn_detached("kebilive-close-capture", move || drop(old));
+                platform::process::spawn_detached("rustlive-close-capture", move || drop(old));
             }
             mixer.system.clear();
             if audio.system_enabled {
@@ -870,7 +870,7 @@ impl Engine {
         }
         drop(channels);
         if !closed.is_empty() {
-            platform::process::spawn_detached("kebilive-close-capture", move || drop(closed));
+            platform::process::spawn_detached("rustlive-close-capture", move || drop(closed));
         }
     }
 
@@ -899,7 +899,7 @@ impl Engine {
                 }
                 drop(sessions);
                 if let Some((_, old)) = old {
-                    platform::process::spawn_detached("kebilive-close-capture", move || drop(old));
+                    platform::process::spawn_detached("rustlive-close-capture", move || drop(old));
                 }
             }
         }
@@ -1184,7 +1184,7 @@ impl Engine {
 
     pub fn start_stream(&self, config: &Config) -> Result<()> {
         if !self.inner.running.load(Ordering::Relaxed) {
-            bail!(tr("KebiLive se está cerrando", "KebiLive is closing"));
+            bail!(tr("RustLive se está cerrando", "RustLive is closing"));
         }
         if self.is_streaming() {
             return Ok(());
@@ -1391,7 +1391,7 @@ impl Engine {
     /// Graba el lienzo principal.
     pub fn start_record(&self, config: &Config) -> Result<PathBuf> {
         if !self.inner.running.load(Ordering::Relaxed) {
-            bail!(tr("KebiLive se está cerrando", "KebiLive is closing"));
+            bail!(tr("RustLive se está cerrando", "RustLive is closing"));
         }
         if let Some(path) = self.inner.last_record_path.lock().clone().filter(|_| self.is_recording()) {
             return Ok(path);
@@ -1614,7 +1614,7 @@ impl Engine {
     pub fn restart_captures(&self) {
         let removed: Vec<CaptureEntry> = self.inner.captures.lock().drain().map(|(_, entry)| entry).collect();
         if !removed.is_empty() {
-            platform::process::spawn_detached("kebilive-close-capture", move || drop(removed));
+            platform::process::spawn_detached("rustlive-close-capture", move || drop(removed));
         }
         self.inner.sync_captures();
     }
@@ -1666,7 +1666,7 @@ impl Engine {
         drop(guard);
         // Vaciar uno de la GPU perdida puede tardar: en otro hilo.
         if !old.is_empty() {
-            platform::process::spawn_detached("kebilive-close-encoder", move || drop(old));
+            platform::process::spawn_detached("rustlive-close-encoder", move || drop(old));
         }
     }
 

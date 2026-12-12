@@ -47,7 +47,7 @@ pub fn send(report: &Report) -> Result<u64> {
         "contact": Some(report.contact.trim()).filter(|c| !c.is_empty()).map(|c| c.chars().take(200).collect::<String>()),
         "log": report.log,
     });
-    let resp = http::request("POST", &format!("{}/kebilive/report", crate::kick::server()), &[], Body::Json(&body))?;
+    let resp = http::request("POST", &format!("{}/rustlive/report", crate::kick::server()), &[], Body::Json(&body))?;
     if resp.status == 429 {
         bail!("{}", tr("Ya enviaste varios reportes seguidos; prueba en un rato.", "You've sent several reports in a row; try again in a while."));
     }
@@ -229,7 +229,7 @@ mod tests {
     #[test]
     fn the_log_tail_starts_at_a_whole_line() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("kebilive.log");
+        let path = dir.path().join("rustlive.log");
         std::fs::write(&path, "primera línea larga\nsegunda\ntercera\n").unwrap();
         assert_eq!(tail(&path, 16).as_deref(), Some("tercera\n"));
         assert_eq!(tail(&path, 1000).as_deref(), Some("primera línea larga\nsegunda\ntercera\n"));
@@ -245,7 +245,7 @@ fn live_report() {
     let report = Report {
         kind: Kind::Report,
         install: "0123456789abcdef0123456789abcdef".into(),
-        message: "Prueba del envío de reportes desde las pruebas de KebiLive (ignorar).".into(),
+        message: "Prueba del envío de reportes desde las pruebas de RustLive (ignorar).".into(),
         contact: String::new(),
         log: Some(attachment("equipo de prueba")),
     };

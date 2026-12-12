@@ -32,8 +32,8 @@ impl ReportForm {
     fn new(main: Entity<MainView>, kind: Kind, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let prefill = match kind {
             Kind::Memory => tr(
-                "KebiLive empezó a usar demasiada memoria. Lo que estaba haciendo:",
-                "KebiLive started using too much memory. What I was doing:",
+                "RustLive empezó a usar demasiada memoria. Lo que estaba haciendo:",
+                "RustLive started using too much memory. What I was doing:",
             ),
             Kind::Report => "",
         };
@@ -85,7 +85,7 @@ impl ReportForm {
                                     "Reporte #{id} enviado. ¡Gracias!",
                                     "Report #{id} sent. Thank you!"
                                 ))
-                                .title("KebiLive"),
+                                .title("RustLive"),
                                 cx,
                             );
                         });
@@ -140,7 +140,7 @@ fn machine_summary(m: &MainView) -> String {
     let video = &m.config.video;
     let sources: Vec<String> = m.config.active_scene().sources.iter().filter(|s| s.visible).map(source_detail).collect();
     format!(
-        "KebiLive {} · Windows {}\nCPU: {}\nGPU: {gpu}\nRAM: {ram}\nMemoria de KebiLive: {} MB\nLienzo: {}×{} a {} fps\nFuentes visibles: {}\nCapturas abiertas: {}",
+        "RustLive {} · Windows {}\nCPU: {}\nGPU: {gpu}\nRAM: {ram}\nMemoria de RustLive: {} MB\nLienzo: {}×{} a {} fps\nFuentes visibles: {}\nCapturas abiertas: {}",
         env!("CARGO_PKG_VERSION"),
         process::os_version().unwrap_or_default(),
         process::cpu_brand().unwrap_or_default(),
@@ -161,8 +161,8 @@ impl Render for ReportForm {
         v_flex()
             .gap_3()
             .child(div().text_sm().text_color(theme.muted_foreground).child(tr(
-                "Llega directo a quien hace KebiLive. Si algo falló, cuenta qué estabas haciendo.",
-                "It goes straight to KebiLive's developer. If something broke, describe what you were doing.",
+                "Llega directo a quien hace RustLive. Si algo falló, cuenta qué estabas haciendo.",
+                "It goes straight to RustLive's developer. If something broke, describe what you were doing.",
             )))
             .child(Textarea::new(&self.message).small())
             .child(Input::new(&self.contact).small())

@@ -1,9 +1,9 @@
-//! Ventana «Acerca de KebiLive»: versión, copyright, licencia y enlaces.
+//! Ventana «Acerca de RustLive»: versión, copyright, licencia y enlaces.
 //!
 //! Son los avisos legales que pide la GPL-3.0 a una app con interfaz (sección 0,
 //! «Appropriate Legal Notices»): el copyright, que no hay garantía, que se puede
 //! redistribuir con esa licencia y cómo leerla. Aquí va también la atribución que
-//! exigen los términos adicionales de `NOTICE.md` a quien parta de KebiLive.
+//! exigen los términos adicionales de `NOTICE.md` a quien parta de RustLive.
 
 use crate::i18n::tr;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
@@ -11,7 +11,7 @@ use gpui_kit::component::{ActiveTheme as _, IconName, Sizable as _, StyledExt as
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
-const REPO: &str = "https://github.com/DesiList753/kebilive";
+const REPO: &str = "https://github.com/RonalSM/rustlive";
 
 pub fn open(window: &mut Window, cx: &mut App) {
     if window.has_active_dialog(cx) {
@@ -38,12 +38,12 @@ fn body(cx: &App) -> Div {
         .child(
             v_flex()
                 .items_center()
-                .child(div().text_lg().font_semibold().child("KebiLive"))
+                .child(div().text_lg().font_semibold().child("RustLive"))
                 .child(
                     div()
                         .text_sm()
                         .text_color(theme.muted_foreground)
-                        .child(trf!("Versión {} · por Desi", "Version {} · by Desi", env!("CARGO_PKG_VERSION"))),
+                        .child(trf!("Versión {}", "Version {}", env!("CARGO_PKG_VERSION"))),
                 ),
         )
         .child(

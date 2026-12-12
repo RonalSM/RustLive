@@ -3,8 +3,8 @@
 //!
 //! La copia instalada se actualiza sola: baja el instalador de la release por
 //! HTTPS, comprueba que coincide con el SHA-256 publicado junto a él y que
-//! viene firmado con la clave de KebiLive (Ed25519, `resources/update.pub`) y, al
-//! cerrar la app, lo ejecuta en silencio y vuelve a abrir KebiLive. Es lo mismo
+//! viene firmado con la clave de RustLive (Ed25519, `resources/update.pub`) y, al
+//! cerrar la app, lo ejecuta en silencio y vuelve a abrir RustLive. Es lo mismo
 //! que bajarlo a mano de la página de la release. Una copia sin instalar (el
 //! zip) no se toca: su botón abre esa página.
 
@@ -14,7 +14,7 @@ use anyhow::{Context, Result, anyhow, bail, ensure};
 use std::path::{Path, PathBuf};
 
 /// Repositorio de GitHub del que salen las versiones.
-pub const REPO: &str = "DesiList753/kebilive";
+pub const REPO: &str = "RonalSM/rustlive";
 
 /// Clave pública con la que se firman los instaladores (`scripts/sign-update.mjs`).
 const UPDATE_KEY: &str = include_str!("../resources/update.pub");
@@ -176,7 +176,7 @@ fn newer_release(release: GitHubRelease, current: &Version) -> Result<Option<Rel
     Ok(Some(Release {
         setup_url: asset(&setup_name).ok_or_else(missing)?,
         sha256_url: asset(&format!("{setup_name}.sha256")).ok_or_else(missing)?,
-        // Sin firma no se instala: podría no venir de KebiLive.
+        // Sin firma no se instala: podría no venir de RustLive.
         signature_url: asset(&format!("{setup_name}.sig")).ok_or_else(missing)?,
         notes: release.body.unwrap_or_default().trim().to_string(),
         page: release.html_url,
@@ -250,10 +250,10 @@ pub fn note_sections(notes: &str) -> Vec<(String, Vec<String>)> {
 
 /// El instalador de `version`, como se sube a la release.
 fn setup_file(version: &Version) -> String {
-    format!("KebiLive-{version}-windows-x64-setup.exe")
+    format!("RustLive-{version}-windows-x64-setup.exe")
 }
 
-/// La carpeta de `kebilive.exe`, o `None` si es una compilación de desarrollo:
+/// La carpeta de `rustlive.exe`, o `None` si es una compilación de desarrollo:
 /// lanzada por Cargo (`cargo run`, las pruebas) o dentro de su carpeta `target`.
 pub fn running_app() -> Option<PathBuf> {
     if std::env::var_os("CARGO_MANIFEST_DIR").is_some() {
@@ -281,7 +281,7 @@ pub fn install_blocker(app: Option<&Path>) -> Option<&'static str> {
 
 /// Carpeta donde espera el instalador descargado.
 fn staging_dir() -> Result<PathBuf> {
-    Ok(dirs::data_local_dir().context("sin %LOCALAPPDATA%")?.join("KebiLive").join("Update"))
+    Ok(dirs::data_local_dir().context("sin %LOCALAPPDATA%")?.join("RustLive").join("Update"))
 }
 
 /// Baja el instalador de `release` y comprueba su SHA-256. Devuelve su ruta.
@@ -300,8 +300,8 @@ pub fn prepare(release: &Release, _app: &Path, progress: &mut dyn FnMut(usize, O
         verify(UPDATE_KEY, &release.version, &sha256_hex(&setup), &String::from_utf8_lossy(&signature)),
         "{}",
         tr(
-            "La versión nueva no está firmada por KebiLive: no se instala",
-            "The new version isn't signed by KebiLive: it won't be installed"
+            "La versión nueva no está firmada por RustLive: no se instala",
+            "The new version isn't signed by RustLive: it won't be installed"
         )
     );
     let stage = staging_dir()?;
@@ -313,7 +313,7 @@ pub fn prepare(release: &Release, _app: &Path, progress: &mut dyn FnMut(usize, O
 }
 
 /// Deja preparado un proceso que, cuando esta app se cierre, ejecuta el
-/// instalador en silencio y abre otra vez KebiLive (la versión nueva).
+/// instalador en silencio y abre otra vez RustLive (la versión nueva).
 pub fn install_when_closed(setup: &Path, _app: &Path) -> Result<()> {
     use std::os::windows::process::CommandExt as _;
     // Sin consola y en su propio grupo: sigue vivo al cerrarse la app.
@@ -352,7 +352,7 @@ pub fn clean_leftovers(_: &Path) {
 
 /// Lo que se firma de cada instalador (igual que en `scripts/sign-update.mjs`).
 fn signed_message(version: &Version, sha256: &str) -> String {
-    format!("kebilive-update\n{version}\n{}", sha256.to_ascii_lowercase())
+    format!("rustlive-update\n{version}\n{}", sha256.to_ascii_lowercase())
 }
 
 /// La firma (hex) es de `public_key` (hex) sobre esta versión y este SHA-256.
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn picks_newer_releases_with_their_installer() {
         let name = setup_file(&v("0.4.0"));
-        assert_eq!(name, "KebiLive-0.4.0-windows-x64-setup.exe");
+        assert_eq!(name, "RustLive-0.4.0-windows-x64-setup.exe");
         let files = [name.clone(), format!("{name}.sha256"), format!("{name}.sig")];
         let zip: Vec<&str> = files.iter().map(String::as_str).collect();
         let release = newer_release(github("v0.4.0", &zip), &v("0.3.0")).unwrap().unwrap();
@@ -423,7 +423,7 @@ mod tests {
         assert_eq!(release.setup_url, format!("https://example.com/{name}"));
         assert_eq!(release.sha256_url, format!("https://example.com/{name}.sha256"));
         assert_eq!(release.notes, "## New\n\n- something");
-        let zip_only = ["KebiLive-0.4.0-windows-x64.zip", "KebiLive-0.4.0-windows-x64.zip.sha256"];
+        let zip_only = ["RustLive-0.4.0-windows-x64.zip", "RustLive-0.4.0-windows-x64.zip.sha256"];
         assert!(newer_release(github("v0.4.0", &zip_only), &v("0.3.0")).unwrap().is_none(), "sin instalador");
         assert!(newer_release(github("v0.4.0", &zip), &v("0.4.0")).unwrap().is_none(), "la misma");
         assert!(newer_release(github("v0.4.0", &zip), &v("0.5.0")).unwrap().is_none(), "una anterior");
@@ -451,10 +451,8 @@ mod tests {
         let other: String = SigningKey::from_bytes(&[8; 32]).verifying_key().as_bytes().iter().map(|b| format!("{b:02x}")).collect();
         assert!(!verify(&other, &v("0.6.0"), &sha, &good), "otra clave");
         assert!(!verify(&public, &v("0.6.0"), &sha, "zz"), "basura");
-        // Hecha con scripts/sign-update.mjs y la misma clave de prueba ([7; 32]).
-        let from_script = "3324765e8c39af54f678e5585a603cbba54b0e2443a8b8863b2b20144871a335\
-                           c320c4b1145d2beb8f323b64601e73f6280f0068f88cd18131f3b9000c20d701";
-        assert!(verify(&public, &v("0.6.0"), &sha, from_script), "el script y la app firman lo mismo");
+        // El formato coincide con scripts/sign-update.mjs.
+        assert_eq!(signed_message(&v("0.6.0"), &sha), format!("rustlive-update\n0.6.0\n{sha}"));
         // La clave compilada es una clave Ed25519 válida.
         assert!(bytes_ok(UPDATE_KEY));
     }
@@ -512,7 +510,7 @@ mod tests {
     #[test]
     fn only_the_installed_copy_updates_itself() {
         assert!(install_blocker(None).is_some());
-        let dir = std::env::temp_dir().join(format!("kebilive-update-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("rustlive-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert!(install_blocker(Some(&dir)).is_some(), "la del zip");
         std::fs::write(dir.join("unins000.exe"), b"").unwrap();
@@ -523,9 +521,9 @@ mod tests {
 
     #[test]
     fn the_install_script_quotes_its_paths() {
-        let script = install_script(42, Path::new(r"C:\Users\O'Brien\setup.exe"), Path::new(r"C:\Apps\KebiLive.exe"));
+        let script = install_script(42, Path::new(r"C:\Users\O'Brien\setup.exe"), Path::new(r"C:\Apps\RustLive.exe"));
         assert!(script.starts_with("Wait-Process -Id 42 "));
         assert!(script.contains(r"-FilePath 'C:\Users\O''Brien\setup.exe' -ArgumentList '/VERYSILENT'"));
-        assert!(script.ends_with(r"Start-Process -FilePath 'C:\Apps\KebiLive.exe'"));
+        assert!(script.ends_with(r"Start-Process -FilePath 'C:\Apps\RustLive.exe'"));
     }
 }

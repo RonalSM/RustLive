@@ -703,7 +703,7 @@ impl Mixer {
         });
         let weak = Arc::downgrade(&mixer);
         std::thread::Builder::new()
-            .name("kebilive-audio".into())
+            .name("rustlive-audio".into())
             .spawn(move || {
                 // Un bloque cada 21 ms: QoS interactiva para despertar a tiempo.
                 platform::process::set_thread_qos(platform::process::ThreadQos::UserInteractive);

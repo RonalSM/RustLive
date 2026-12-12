@@ -396,7 +396,7 @@ mod tests {
         use windows::Win32::System::Memory::{CreateFileMappingA, FILE_MAP_ALL_ACCESS, PAGE_READWRITE};
         use windows::core::Interface;
         let Some(device) = Device::shared() else { return };
-        let name = format!("KebiLivePrueba{}", std::process::id());
+        let name = format!("RustLivePrueba{}", std::process::id());
         // Media transparencia roja, sin premultiplicar (RGBA).
         let (width, height) = (8u32, 4u32);
         let pixels = [255u8, 0, 0, 128].repeat((width * height) as usize);
@@ -449,7 +449,7 @@ mod tests {
         assert_eq!(bgra[3], 128);
         assert_eq!(receiver.size(), Some((width, height)));
 
-        let mut missing = Receiver::new(&device, "KebiLiveNoExiste", Alpha::Straight).unwrap();
+        let mut missing = Receiver::new(&device, "RustLiveNoExiste", Alpha::Straight).unwrap();
         assert_eq!(missing.receive().err(), Some(Problem::Missing));
         // SAFETY: vista y handle propios.
         unsafe {

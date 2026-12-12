@@ -80,7 +80,7 @@ struct Shared {
     notices: Vec<(String, String)>,
 }
 
-const CLASS: PCWSTR = w!("KebiLiveTray");
+const CLASS: PCWSTR = w!("RustLiveTray");
 /// Clics en el icono.
 const WM_ICON: u32 = WM_APP + 1;
 /// El estado cambió: hay que volver a pintar el icono.
@@ -114,7 +114,7 @@ impl Tray {
         let (ready, started) = mpsc::channel();
         let for_thread = shared.clone();
         let thread = std::thread::Builder::new()
-            .name("kebilive-tray".into())
+            .name("rustlive-tray".into())
             .spawn(move || run(for_thread, Box::new(on_event), ready))
             .ok()?;
         let window = started.recv().ok().flatten()?;
@@ -205,7 +205,7 @@ fn run(shared: Arc<Mutex<Shared>>, on_event: Box<dyn Fn(Event)>, ready: mpsc::Se
             added: Cell::new(false),
         }));
         let style = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        let window = CreateWindowExW(style, CLASS, w!("KebiLive"), WS_POPUP, 0, 0, 0, 0, None, None, Some(instance), None);
+        let window = CreateWindowExW(style, CLASS, w!("RustLive"), WS_POPUP, 0, 0, 0, 0, None, None, Some(instance), None);
         let Ok(window) = window else {
             LOCAL.set(None);
             let _ = ready.send(None);
@@ -520,14 +520,14 @@ mod tests {
     }
 
     /// Diagnóstico: guarda el icono de un .ico con el punto de «en directo», en
-    /// BGRA crudo, para verlo. Con `KEBILIVE_ICON` (el .ico), `KEBILIVE_ICON_OUT`
-    /// (el archivo) y, si se quiere, `KEBILIVE_ICON_SIZE`.
+    /// BGRA crudo, para verlo. Con `RUSTLIVE_ICON` (el .ico), `RUSTLIVE_ICON_OUT`
+    /// (el archivo) y, si se quiere, `RUSTLIVE_ICON_SIZE`.
     #[test]
     #[ignore = "diagnóstico manual"]
     fn dumps_the_live_icon() {
         use windows::Win32::UI::WindowsAndMessaging::LR_LOADFROMFILE;
-        let (Ok(source), Ok(out)) = (std::env::var("KEBILIVE_ICON"), std::env::var("KEBILIVE_ICON_OUT")) else { return };
-        let size: usize = std::env::var("KEBILIVE_ICON_SIZE").ok().and_then(|s| s.parse().ok()).unwrap_or(32);
+        let (Ok(source), Ok(out)) = (std::env::var("RUSTLIVE_ICON"), std::env::var("RUSTLIVE_ICON_OUT")) else { return };
+        let size: usize = std::env::var("RUSTLIVE_ICON_SIZE").ok().and_then(|s| s.parse().ok()).unwrap_or(32);
         let path: Vec<u16> = source.encode_utf16().chain([0]).collect();
         // SAFETY: `path` acaba en cero y vive durante la llamada.
         let icon = unsafe { LoadImageW(None, PCWSTR(path.as_ptr()), IMAGE_ICON, size as i32, size as i32, LR_LOADFROMFILE) };
@@ -554,7 +554,7 @@ mod tests {
     #[test]
     fn the_icon_asks_to_open_the_window_and_goes_away() {
         let (tx, rx) = mpsc::channel();
-        let state = State { tooltip: "KebiLive (prueba)".into(), live: false, menu: vec![Item::action(1, "Abrir")] };
+        let state = State { tooltip: "RustLive (prueba)".into(), live: false, menu: vec![Item::action(1, "Abrir")] };
         let Some(tray) = Tray::start(state.clone(), move |event| {
             let _ = tx.send(event);
         }) else { return };

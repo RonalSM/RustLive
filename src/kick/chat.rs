@@ -242,7 +242,7 @@ fn handshake(stream: &mut Stream, host: &str, key: &str) -> Result<Vec<u8>> {
     let request = format!(
         "GET /app/{key}?protocol=7&client=js&version=8.4.0&flash=false HTTP/1.1\r\nHost: {host}\r\n\
          Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: {nonce}\r\nSec-WebSocket-Version: 13\r\n\
-         Origin: https://kick.com\r\nUser-Agent: KebiLive/{}\r\n\r\n",
+         Origin: https://kick.com\r\nUser-Agent: RustLive/{}\r\n\r\n",
         env!("CARGO_PKG_VERSION")
     );
     stream.write_all(request.as_bytes())?;

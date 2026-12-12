@@ -1,4 +1,4 @@
-# KebiLive guide
+# RustLive guide
 
 ## Getting started
 
@@ -21,7 +21,7 @@ Windows doesn't ask for permission to use the screen, camera or microphone, unle
 | Arrows | Nudge the selected source |
 | `Ctrl++` / `Ctrl+-` | Chat text size |
 
-These work with the KebiLive window in front. For shortcuts that work from inside a game, see **Keyboard shortcuts that work everywhere** under [In the background](#in-the-background).
+These work with the RustLive window in front. For shortcuts that work from inside a game, see **Keyboard shortcuts that work everywhere** under [In the background](#in-the-background).
 
 ## Destinations
 
@@ -44,8 +44,8 @@ Turn it on in **Settings → Video** (1080×1920, 720×1280 or 4:5). It has its 
 
 ## Twitch
 
-- **Connect to Twitch** (Settings → Stream → Twitch) opens the browser to authorize KebiLive; no password is ever typed in the app. The stream key, chat and stream info (title, category, tags, language) appear in the side panel.
-- **Enhanced Broadcasting**: Twitch picks the qualities it wants for your graphics card; KebiLive encodes them all with the card's hardware encoder (NVENC, AMF or Quick Sync) and sends them over one connection. With **Dual Format** it also sends the vertical canvas.
+- **Connect to Twitch** (Settings → Stream → Twitch) opens the browser to authorize RustLive; no password is ever typed in the app. The stream key, chat and stream info (title, category, tags, language) appear in the side panel.
+- **Enhanced Broadcasting**: Twitch picks the qualities it wants for your graphics card; RustLive encodes them all with the card's hardware encoder (NVENC, AMF or Quick Sync) and sends them over one connection. With **Dual Format** it also sends the vertical canvas.
 - **Test mode**: Twitch receives the stream (Enhanced Broadcasting included) but doesn't publish it or notify followers. Check the result in Twitch Inspector.
 - Chat moderation commands (`/ban`, `/slow`, `/raid`…) autocomplete as you type.
 
@@ -78,7 +78,7 @@ When more than one platform is connected, the **Stream info** tab shows a button
 - **Folders** keep a long source list tidy. The folder button above the list creates one, with the selected source inside; drag more sources onto it, or right-click a source and choose **Move to**. The eye of a folder hides all its sources at once and later brings back the ones that were showing, and its lock locks them all. Drag a folder, or select it and use the arrows, to move it whole in front of or behind other sources; with the arrows a single source walks into an open folder, through it and out the other side. The arrow at the left of a folder collapses its rows. Right-click a folder to rename it, ungroup it (the sources stay) or delete it with its sources. Folders only organise the list: every source keeps its own position, size and effects, and the stream looks the same.
 - **Browser source**: any `http(s)` URL or local HTML file, with a transparent background and custom CSS, at 10–60 fps, through the WebView2 Runtime (included in Windows 11). It only runs while visible in some scene. Its sound goes to the stream as the **Web pages** channel of the mixer, with its own volume (you also hear it on your speakers).
 - **Spout2 source**: the image an app shares on the graphics card (VSeeFace, VTube Studio, Warudo, Resolume, TouchDesigner and others), with its transparent background and without capturing its window. Turn on Spout2 in the app; the source picks the active one or the one you choose. Apps that are sharing also show up first when you add a window capture, and the properties of a window capture offer to switch to Spout2 when its app shares. Both apps must use the same graphics card. An OBS game capture with "Allow transparency" and the OBS Spout2 plugin are imported as this source.
-- **Window capture** shows only the contents of the window: a game in windowed mode appears without its title bar or frame. Turn on **With its title bar** in the source's properties to get the whole window. It can also hide the mouse pointer (**Show cursor** in its properties). Windows 10 draws a yellow border around a captured window and does not let apps hide it (Windows 11 does, and KebiLive hides it there). On Windows 10 the properties of the source offer **No yellow border**, which copies the window's image another way: no border and no title bar, at 30 fps at most. Some full screen games show up black with it; turn it off for those. A window capture follows its app: when the app closes and opens again (a game launcher, a client that restarts), or after restarting KebiLive, the source finds the new window by itself within a couple of seconds, so there is no need to add it again.
+- **Window capture** shows only the contents of the window: a game in windowed mode appears without its title bar or frame. Turn on **With its title bar** in the source's properties to get the whole window. It can also hide the mouse pointer (**Show cursor** in its properties). Windows 10 draws a yellow border around a captured window and does not let apps hide it (Windows 11 does, and RustLive hides it there). On Windows 10 the properties of the source offer **No yellow border**, which copies the window's image another way: no border and no title bar, at 30 fps at most. Some full screen games show up black with it; turn it off for those. A window capture follows its app: when the app closes and opens again (a game launcher, a client that restarts), or after restarting RustLive, the source finds the new window by itself within a couple of seconds, so there is no need to add it again.
 - **PC audio** captures everything that plays through the default output device.
 - **App audio**: the **+** button of the mixer adds the sound of one app (a game, the music player, the browser) as its own channel, with its volume and mute, whatever device it plays on. Mute PC audio (or leave it off) to stream only the apps you add: a voice call or a notification stays out. The channel waits for the app if it is closed and follows it when it restarts. While PC audio is on and not muted, the app and web page channels pause, since PC audio already carries them. A game and its client count as one program (League of Legends and its client, for instance): the list shows them together, and the channel carries both, so you can add it from the client before a match starts. The power button at the right of the microphone, PC audio and web page channels turns that channel off completely; muting only silences it. Needs Windows 10 version 2004 or later. An OBS "Application Audio Capture" is imported as one of these channels.
 - **Alerts** shows subscriptions, gifts and hosts. Twitch ones only reach the Twitch stream; Kick ones (green cards) reach every destination. Each kind can be turned off in the source.
@@ -94,38 +94,38 @@ When more than one platform is connected, the **Stream info** tab shows a button
 - **Pre-flight checks** warn about a muted or silent mic, a black source or a destination without a key.
 - **Controls → Resync audio and video** flushes the send queues and restarts from a keyframe.
 - The status bar shows GPU usage and whether compositing and encoding really run on the graphics card. Click it for details and one-click fixes.
-- On laptops and PCs with two graphics cards, **Settings → Video → Graphics card** picks the one that composites and captures (it applies when you reopen KebiLive). Encoding stays on the same card when it can.
-- If the graphics card restarts (its driver fails, Windows resets it or it gets updated), KebiLive opens everything again on it by itself: the image freezes for a moment and the stream and the recording carry on. With Twitch Enhanced Broadcasting, Twitch reconnects. A notice tells you it happened; if it happens often, update the driver or try the other card.
+- On laptops and PCs with two graphics cards, **Settings → Video → Graphics card** picks the one that composites and captures (it applies when you reopen RustLive). Encoding stays on the same card when it can.
+- If the graphics card restarts (its driver fails, Windows resets it or it gets updated), RustLive opens everything again on it by itself: the image freezes for a moment and the stream and the recording carry on. With Twitch Enhanced Broadcasting, Twitch reconnects. A notice tells you it happened; if it happens often, update the driver or try the other card.
 
 ## In the background
 
-KebiLive does not need its window to keep streaming.
+RustLive does not need its window to keep streaming.
 
 - **The icon next to the clock** shows a red dot while you stream or record. Click it to open the window. Right-click it to switch scenes, mute the microphone, stop the stream or the recording, hide the window (at any time, also when you are not live) or quit.
-- **Closing the window while you are live** (or recording) hides it instead of stopping: the stream carries on and the icon stays. To quit, right-click the icon → **Quit**, or press `Ctrl+Q`; KebiLive asks before stopping the stream. With nothing running, the X closes the app as usual. **Settings → General → In the background** turns this off.
-- **Instant replay.** Turn on **Settings → Recording → Instant replay** and pick how much it remembers (15 seconds to 5 minutes). While you stream or record, KebiLive keeps the latest output in memory; **Save replay**, in the Controls panel or with a keyboard shortcut, writes it as a video in the recordings folder. Nothing is encoded again, so it costs no extra graphics card. It holds what you were already streaming or recording: with nothing running there is nothing to save.
-- **Automatic scenes.** In **Settings → General → Automatic scenes**, press **Add program**, pick a program and choose a scene for when it opens and another for when it closes. A game's match is usually a separate program from its client, so this takes you to the game scene when the loading screen appears and back to the waiting scene when the match ends. League of Legends and VALORANT matches are offered in the list even with no match open; any other program appears while it is running. Each program has its own switch, and **Only while streaming or recording** keeps scenes still the rest of the time. KebiLive looks at which programs are running, not at which window is in front, so alt-tabbing during a match changes nothing.
-- **Keyboard shortcuts that work everywhere.** In **Settings → General → Keyboard shortcuts**, press **Add shortcut**, press the keys, and pick what they do: switch scene, mute the microphone or PC audio, start or stop streaming or recording, show or hide KebiLive. They work while you are inside a game or any other app. Function keys (`F1`…`F24`) and numeric keypad keys can be used alone; letters and digits need `Ctrl`, `Alt` or `Win`. A shortcut stops doing what it did in other apps, so choose one your game does not use. If Windows or another app already owns the combination, Settings says so. When a shortcut starts or stops the stream or the recording and KebiLive is not in front, a notice next to the clock confirms it; a switch in the same place turns the notices off.
-- Opening KebiLive again while it is hidden shows the window you already have instead of starting a second copy.
-- **The preview pauses by itself when you can't see it**: with the window hidden, minimized or completely covered by another one (a full screen game), KebiLive stops drawing the preview and the graphics card is left for the game and the stream. It comes back as soon as the window shows. The setting is in the same place.
+- **Closing the window while you are live** (or recording) hides it instead of stopping: the stream carries on and the icon stays. To quit, right-click the icon → **Quit**, or press `Ctrl+Q`; RustLive asks before stopping the stream. With nothing running, the X closes the app as usual. **Settings → General → In the background** turns this off.
+- **Instant replay.** Turn on **Settings → Recording → Instant replay** and pick how much it remembers (15 seconds to 5 minutes). While you stream or record, RustLive keeps the latest output in memory; **Save replay**, in the Controls panel or with a keyboard shortcut, writes it as a video in the recordings folder. Nothing is encoded again, so it costs no extra graphics card. It holds what you were already streaming or recording: with nothing running there is nothing to save.
+- **Automatic scenes.** In **Settings → General → Automatic scenes**, press **Add program**, pick a program and choose a scene for when it opens and another for when it closes. A game's match is usually a separate program from its client, so this takes you to the game scene when the loading screen appears and back to the waiting scene when the match ends. League of Legends and VALORANT matches are offered in the list even with no match open; any other program appears while it is running. Each program has its own switch, and **Only while streaming or recording** keeps scenes still the rest of the time. RustLive looks at which programs are running, not at which window is in front, so alt-tabbing during a match changes nothing.
+- **Keyboard shortcuts that work everywhere.** In **Settings → General → Keyboard shortcuts**, press **Add shortcut**, press the keys, and pick what they do: switch scene, mute the microphone or PC audio, start or stop streaming or recording, show or hide RustLive. They work while you are inside a game or any other app. Function keys (`F1`…`F24`) and numeric keypad keys can be used alone; letters and digits need `Ctrl`, `Alt` or `Win`. A shortcut stops doing what it did in other apps, so choose one your game does not use. If Windows or another app already owns the combination, Settings says so. When a shortcut starts or stops the stream or the recording and RustLive is not in front, a notice next to the clock confirms it; a switch in the same place turns the notices off.
+- Opening RustLive again while it is hidden shows the window you already have instead of starting a second copy.
+- **The preview pauses by itself when you can't see it**: with the window hidden, minimized or completely covered by another one (a full screen game), RustLive stops drawing the preview and the graphics card is left for the game and the stream. It comes back as soon as the window shows. The setting is in the same place.
 - **Pause the preview yourself** with the eye button at the top right of the preview, for when the window stays visible on another monitor and you don't need to look at it. The stream and the recording do not change.
 
 ## Importing from OBS
 
-With KebiLive closed, from PowerShell in the folder where KebiLive is (`%LOCALAPPDATA%\Programs\KebiLive` if you used the installer, or wherever you unzipped it). `| Out-Host` makes PowerShell wait until it finishes:
+With RustLive closed, from PowerShell in the folder where RustLive is (`%LOCALAPPDATA%\Programs\RustLive` if you used the installer, or wherever you unzipped it). `| Out-Host` makes PowerShell wait until it finishes:
 
 ```powershell
-.\KebiLive.exe --import-obs --dry-run | Out-Host   # preview
-.\KebiLive.exe --import-obs | Out-Host             # import
+.\RustLive.exe --import-obs --dry-run | Out-Host   # preview
+.\RustLive.exe --import-obs | Out-Host             # import
 ```
 
 Imports the active OBS profile and scene collection: canvas, encoder, bitrates, recording folder, stream service, Aitum Multistream outputs, microphone and the main canvas's scenes and sources. Your previous settings are backed up first, and a report lists anything without an equivalent. `--obs-dir <folder>` reads another OBS installation.
 
 ## Files
 
-- Settings: `%APPDATA%\KebiLive\config.json`. It holds your stream keys: don't share it. If it doesn't exist yet, KebiLive starts from Midulive's (`%APPDATA%\Midulive\config.json`) and leaves that one untouched.
-- Log: `%LOCALAPPDATA%\KebiLive\Logs\kebilive.log`.
+- Settings: `%APPDATA%\RustLive\config.json`. It holds your stream keys: don't share it. If it doesn't exist yet, RustLive starts from Midulive's (`%APPDATA%\Midulive\config.json`) and leaves that one untouched.
+- Log: `%LOCALAPPDATA%\RustLive\Logs\rustlive.log`.
 
 ## Reporting a problem
 
-**Settings → General → Send report** sends what happened to KebiLive's developer, with an optional contact and, if you leave it on, the end of the app's log and a summary of your PC (Windows, CPU, GPU, RAM, scene). The log has no keys or passwords, and your Windows user name is removed before sending. If KebiLive starts using too much memory, it reopens its sources to free it and offers to send a report.
+**Settings → General → Send report** sends what happened to RustLive's developer, with an optional contact and, if you leave it on, the end of the app's log and a summary of your PC (Windows, CPU, GPU, RAM, scene). The log has no keys or passwords, and your Windows user name is removed before sending. If RustLive starts using too much memory, it reopens its sources to free it and offers to send a report.

@@ -192,7 +192,7 @@ pub struct Destination {
     /// Lienzo que recibe (sólo cuenta con el lienzo vertical activado).
     #[serde(default)]
     pub canvas: Canvas,
-    /// Twitch Enhanced Broadcasting: KebiLive codifica las calidades que pide
+    /// Twitch Enhanced Broadcasting: RustLive codifica las calidades que pide
     /// Twitch y las envía juntas por una sola conexión.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub enhanced: bool,
@@ -1810,7 +1810,7 @@ pub struct Config {
     /// Buscar versiones nuevas al abrir la app y cada pocas horas (Ajustes →
     /// General). Activado por defecto; sólo se instalan al pedirlo.
     pub check_updates: bool,
-    /// Última versión de KebiLive que abrió este perfil. Al abrirlo una más
+    /// Última versión de RustLive que abrió este perfil. Al abrirlo una más
     /// nueva, enseña las novedades de las que hay en medio.
     #[serde(default = "version_before_whats_new")]
     pub last_version: String,
@@ -1884,7 +1884,7 @@ pub enum MouseAction {
     /// Sólo con el teclado: un clic sin querer no debe cortar un directo.
     ToggleStream,
     ToggleRecord,
-    /// Enseña la ventana de KebiLive o la oculta (queda el icono junto al reloj).
+    /// Enseña la ventana de RustLive o la oculta (queda el icono junto al reloj).
     ToggleWindow,
     /// Guarda la repetición instantánea (también sólo con el teclado).
     SaveReplay,
@@ -1916,13 +1916,13 @@ impl YouTubeAccount {
 }
 
 /// App de Kick propia (kick.com → Ajustes → Desarrollador), pegada en Ajustes →
-/// Emisión cuando la compilación no trae la de KebiLive.
+/// Emisión cuando la compilación no trae la de RustLive.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct KickClient {
     pub id: String,
     pub secret: String,
-    /// Id al azar de esta instalación (32 hex). Con la app de Kick de KebiLive,
+    /// Id al azar de esta instalación (32 hex). Con la app de Kick de RustLive,
     /// el servidor lo usa para contar cuántas instalaciones la usan.
     pub install: String,
 }
@@ -1972,7 +1972,7 @@ pub struct UiSettings {
     /// Vista previa en pausa: no se dibuja (ahorra tarjeta gráfica). El directo
     /// y la grabación siguen igual.
     pub preview_paused: bool,
-    /// Seguir dibujando la vista previa aunque otra ventana tape la de KebiLive
+    /// Seguir dibujando la vista previa aunque otra ventana tape la de RustLive
     /// entera. Sin marcar (lo normal), se pausa sola mientras no se ve.
     pub preview_while_covered: bool,
     /// Cerrar la ventana durante un directo o una grabación pregunta y sale, como
@@ -1980,7 +1980,7 @@ pub struct UiSettings {
     /// junto al reloj.
     pub close_quits_live: bool,
     /// No avisar junto al reloj al emitir o grabar con un atajo de teclado sin
-    /// tener KebiLive delante. Sin marcar (lo normal), avisa.
+    /// tener RustLive delante. Sin marcar (lo normal), avisa.
     pub quiet_hotkeys: bool,
 }
 
@@ -2018,7 +2018,7 @@ impl Default for Config {
     }
 }
 
-/// Perfil de las pruebas (en vez de `KEBILIVE_CONFIG_DIR`: cambiar el entorno
+/// Perfil de las pruebas (en vez de `RUSTLIVE_CONFIG_DIR`: cambiar el entorno
 /// con otros hilos en marcha no es seguro).
 #[cfg(test)]
 static TEST_DIR: std::sync::RwLock<Option<PathBuf>> = std::sync::RwLock::new(None);
@@ -2050,18 +2050,18 @@ impl Config {
         if let Some(dir) = TEST_DIR.read().unwrap_or_else(|e| e.into_inner()).clone() {
             return dir.join("config.json");
         }
-        // KEBILIVE_CONFIG_DIR permite perfiles alternativos (y pruebas sin tocar el real).
-        if let Some(dir) = std::env::var_os("KEBILIVE_CONFIG_DIR") {
+        // RUSTLIVE_CONFIG_DIR permite perfiles alternativos (y pruebas sin tocar el real).
+        if let Some(dir) = std::env::var_os("RUSTLIVE_CONFIG_DIR") {
             return PathBuf::from(dir).join("config.json");
         }
         let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-        base.join("KebiLive").join("config.json")
+        base.join("RustLive").join("config.json")
     }
 
-    /// Perfil de Midulive, de donde viene KebiLive: se lee la primera vez, si
-    /// KebiLive aún no tiene el suyo. El original no se toca.
+    /// Perfil de Midulive, de donde viene RustLive: se lee la primera vez, si
+    /// RustLive aún no tiene el suyo. El original no se toca.
     fn legacy_path() -> Option<PathBuf> {
-        if cfg!(test) || std::env::var_os("KEBILIVE_CONFIG_DIR").is_some() {
+        if cfg!(test) || std::env::var_os("RUSTLIVE_CONFIG_DIR").is_some() {
             return None;
         }
         Some(dirs::config_dir()?.join("Midulive").join("config.json"))

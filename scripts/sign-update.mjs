@@ -1,11 +1,11 @@
-// Firma el instalador de una versión para el actualizador de KebiLive.
+// Firma el instalador de una versión para el actualizador de RustLive.
 //
 //   node scripts/sign-update.mjs <instalador> <versión>     → escribe <instalador>.sig
 //   node scripts/sign-update.mjs --new-key <archivo>         → crea un par de claves
 //
-// La clave secreta (32 bytes en hex) llega en KEBILIVE_UPDATE_KEY; en GitHub es
+// La clave secreta (32 bytes en hex) llega en RUSTLIVE_UPDATE_KEY; en GitHub es
 // un secreto del repositorio. La pública va en resources/update.pub.
-// Se firma «kebilive-update\n<versión>\n<sha256 del instalador>».
+// Se firma «rustlive-update\n<versión>\n<sha256 del instalador>».
 import { createHash, createPrivateKey, generateKeyPairSync, sign } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
@@ -33,13 +33,13 @@ if (first === '--new-key') {
 }
 
 const [setup, version] = [first, second];
-const seed = (process.env.KEBILIVE_UPDATE_KEY || '').trim();
+const seed = (process.env.RUSTLIVE_UPDATE_KEY || '').trim();
 if (!setup || !version || !/^[0-9a-f]{64}$/i.test(seed)) {
-  console.error('Uso: KEBILIVE_UPDATE_KEY=<hex> node scripts/sign-update.mjs <instalador> <versión>');
+  console.error('Uso: RUSTLIVE_UPDATE_KEY=<hex> node scripts/sign-update.mjs <instalador> <versión>');
   process.exit(2);
 }
 const key = createPrivateKey({ key: Buffer.concat([PKCS8_PREFIX, Buffer.from(seed, 'hex')]), format: 'der', type: 'pkcs8' });
 const sha = createHash('sha256').update(readFileSync(setup)).digest('hex');
-const message = Buffer.from(`kebilive-update\n${version.replace(/^v/, '')}\n${sha}`);
+const message = Buffer.from(`rustlive-update\n${version.replace(/^v/, '')}\n${sha}`);
 writeFileSync(`${setup}.sig`, sign(null, message, key).toString('hex') + '\n');
 console.log(`${setup}.sig`);

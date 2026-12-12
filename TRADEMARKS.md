@@ -1,14 +1,14 @@
 # Trademarks
 
-KebiLive is based on Midulive but is not Midulive: it has its own name and icon, and it is not affiliated with or endorsed by midudev.
+RustLive is an independent fork based on [KebiLive](https://github.com/DesiList753/kebilive) by Desi and [Midulive](https://github.com/midudev/midulive) by midudev. It has its own name and icon, and it is not affiliated with or endorsed by Desi or midudev.
 
 ## KebiLive and Kebi
 
-"KebiLive", "Kebi" and the Kebi mascot (including the KebiLive icon) belong to Desi. The GPL covers the code, not them. You may redistribute unmodified official releases and talk about KebiLive by name. A fork or modified version must use its own name and icon, and must not use Kebi or present itself as KebiLive.
+"KebiLive", "Kebi" and the Kebi mascot (including the original KebiLive icon) belong to Desi. The GPL covers the code, not them. RustLive does not use the Kebi mascot or KebiLive icon.
 
 ## Midulive
 
-The terms below are midudev's, and they still apply to KebiLive and to anything built from it.
+The terms below are midudev's, and they still apply to RustLive and to anything built from it.
 
 "Midulive" and the Midulive icon are trademarks of Miguel Ángel Durán (midudev). The GPL-3.0 license covers the code, not the name or the icon (see the additional terms in [NOTICE.md](NOTICE.md)).
 
