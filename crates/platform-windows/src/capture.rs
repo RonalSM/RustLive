@@ -193,14 +193,17 @@ pub fn can_hide_border() -> bool {
 /// Lo más rápido que se copia la imagen de una ventana (30 veces por segundo).
 const COPY_INTERVAL: std::time::Duration = std::time::Duration::from_millis(33);
 
+fn window_alive(id: u32) -> bool {
+    let hwnd = HWND(id as usize as *mut _);
+    // SAFETY: `IsWindow` y `IsWindowVisible` aceptan cualquier HWND.
+    unsafe { IsWindow(Some(hwnd)).as_bool() && IsWindowVisible(hwnd).as_bool() }
+}
+
 /// ¿Sigue existiendo lo que se captura?
 pub fn target_exists(target: Target) -> bool {
     match target {
         Target::Monitor(id) => monitors().iter().any(|m| m.id == id),
-        // SAFETY: `IsWindow` acepta cualquier valor.
-        Target::Window(id) | Target::WindowContent(id) | Target::WindowCopy(id) => {
-            unsafe { IsWindow(Some(HWND(id as usize as *mut _))) }.as_bool()
-        }
+        Target::Window(id) | Target::WindowContent(id) | Target::WindowCopy(id) => window_alive(id),
     }
 }
 
@@ -259,7 +262,11 @@ impl CaptureSession {
         let stop = Arc::new(AtomicBool::new(false));
         let closed = Arc::new(AtomicBool::new(false));
         let (ready_tx, ready_rx) = std::sync::mpsc::channel::<bool>();
-        let (device, stop_flag, closed_flag) = (device.clone(), stop.clone(), closed.clone());
+        let (device, stop_flag, closed_flag, closed_watch) = (device.clone(), stop.clone(), closed.clone(), closed.clone());
+        let window_id = match target {
+            Target::Window(id) | Target::WindowContent(id) | Target::WindowCopy(id) => Some(id),
+            Target::Monitor(_) => None,
+        };
         if let Target::WindowCopy(id) = target {
             if !target_exists(target) {
                 return None;
@@ -283,6 +290,12 @@ impl CaptureSession {
                 let _ = ready_tx.send(running.is_ok());
                 if let Ok(running) = running {
                     while !stop_flag.load(Ordering::Relaxed) {
+                        if let Some(id) = window_id
+                            && !window_alive(id)
+                        {
+                            closed_watch.store(true, Ordering::Relaxed);
+                            break;
+                        }
                         std::thread::park_timeout(std::time::Duration::from_millis(200));
                     }
                     running.close();
@@ -330,8 +343,7 @@ fn copy_window(
     let mut textures = TexturePool::new(false);
     let mut next = std::time::Instant::now();
     while !stop.load(Ordering::Relaxed) {
-        // SAFETY: `IsWindow` acepta cualquier valor.
-        if !unsafe { IsWindow(Some(window)) }.as_bool() {
+        if !window_alive(id) {
             closed.store(true, Ordering::Relaxed);
             break;
         }

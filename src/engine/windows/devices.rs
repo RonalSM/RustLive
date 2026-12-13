@@ -202,21 +202,37 @@ impl ScreenCapture {
         // deprisa y no hace falta copiar los frames que nadie va a componer.
         let min_interval = Duration::from_secs_f64(0.9 / f64::from(video.fps.max(1)));
         let stop = cancelled.clone();
+        let is_window = matches!(target, ScreenTarget::Window { .. });
         let spawned = std::thread::Builder::new().name("rustlive-screen".into()).spawn(move || {
             let mut warned = false;
             while !stop.load(Ordering::Relaxed) {
-                let session = open(&target, &slot, active.clone(), min_interval);
-                if session.is_none() && !std::mem::replace(&mut warned, true) {
-                    log::warn!("Captura no disponible todavía, se reintenta: {target:?}");
+                let mut session = open(&target, &slot, active.clone(), min_interval);
+                if session.is_none() {
+                    if is_window {
+                        slot.clear();
+                    }
+                    if !std::mem::replace(&mut warned, true) {
+                        log::warn!("Captura no disponible todavía, se reintenta: {target:?}");
+                    }
                 }
                 warned &= session.is_none();
                 // Mientras funcione, sólo se vigila; si el sistema la cierra, se reabre.
                 let opened = Instant::now();
                 while !stop.load(Ordering::Relaxed) {
                     match &session {
-                        Some(session) if !session.is_closed() => {}
-                        _ if opened.elapsed() >= RETRY_EVERY => break,
-                        _ => {}
+                        Some(s) if !s.is_closed() => {}
+                        Some(_) => {
+                            // Soltamos la sesión antes de vaciar el slot para que ningún frame en vuelo lo vuelva a llenar.
+                            session = None;
+                            if is_window {
+                                slot.clear();
+                            }
+                            if opened.elapsed() >= RETRY_EVERY {
+                                break;
+                            }
+                        }
+                        None if opened.elapsed() >= RETRY_EVERY => break,
+                        None => {}
                     }
                     std::thread::park_timeout(Duration::from_millis(200));
                 }

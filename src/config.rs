@@ -32,6 +32,7 @@ pub enum Platform {
     YouTube,
     Twitch,
     Kick,
+    Starvios,
     Instagram,
     TikTok,
     X,
@@ -40,10 +41,11 @@ pub enum Platform {
 }
 
 impl Platform {
-    pub const ALL: [Platform; 8] = [
+    pub const ALL: [Platform; 9] = [
         Platform::YouTube,
         Platform::Twitch,
         Platform::Kick,
+        Platform::Starvios,
         Platform::Instagram,
         Platform::TikTok,
         Platform::X,
@@ -56,6 +58,7 @@ impl Platform {
             Platform::YouTube => "YouTube",
             Platform::Twitch => "Twitch",
             Platform::Kick => "Kick",
+            Platform::Starvios => "Starvios",
             Platform::Instagram => "Instagram",
             Platform::TikTok => "TikTok",
             Platform::X => "X",
@@ -70,6 +73,7 @@ impl Platform {
             Platform::YouTube => "rtmps://a.rtmps.youtube.com:443/live2",
             Platform::Twitch => "rtmps://live.twitch.tv:443/app",
             Platform::Kick => "rtmps://fa723fc1b171.global-contribute.live-video.net:443/app",
+            Platform::Starvios => "",
             Platform::Instagram => "rtmps://live-upload.instagram.com:443/rtmp",
             Platform::TikTok => "",
             Platform::X => "rtmps://va.pscp.tv:443/x",
@@ -90,6 +94,10 @@ impl Platform {
                 "Creator Dashboard → Settings → Stream",
             ),
             Platform::Kick => "Dashboard → Settings → Stream URL & Key",
+            Platform::Starvios => tr(
+                "Starvios Studio → Emitir en directo → URL del servidor y clave",
+                "Starvios Studio → Go live → Server URL and stream key",
+            ),
             Platform::Instagram => tr(
                 "Instagram web → Crear → Vídeo en directo → Clave de stream",
                 "Instagram web → Create → Live video → Stream key",
@@ -118,6 +126,7 @@ impl Platform {
             // Con sesión iniciada se usa `User::edit_stream_info_url`.
             Platform::Twitch => Some("https://dashboard.twitch.tv/stream-manager"),
             Platform::Kick => Some("https://dashboard.kick.com/stream"),
+            Platform::Starvios => Some("https://starvios.com/"),
             // Sin enlace directo a Live Producer: Crear → Vídeo en directo.
             Platform::Instagram => Some("https://www.instagram.com/"),
             Platform::TikTok => Some("https://livecenter.tiktok.com/producer"),
@@ -133,6 +142,7 @@ impl Platform {
             Platform::YouTube => 51_000,
             Platform::Twitch => 8_500,
             Platform::Kick => 8_000,
+            Platform::Starvios => u32::MAX,
             Platform::Instagram => 6_000,
             Platform::TikTok => 6_000,
             Platform::X => 12_000,
@@ -152,7 +162,7 @@ impl Platform {
     }
 
     pub fn supports_hevc(self) -> bool {
-        matches!(self, Platform::YouTube | Platform::Custom)
+        matches!(self, Platform::YouTube | Platform::Starvios | Platform::Custom)
     }
 
     /// Plataformas pensadas para vídeo vertical.

@@ -132,6 +132,19 @@ impl FrameSlot {
         drop(previous);
     }
 
+    /// Vacía el último frame y los programados (p. ej. al cerrarse una ventana
+    /// capturada, para que no quede congelada tapando capas inferiores).
+    pub fn clear(&self) {
+        let previous = self.frame.lock().take();
+        let queued: Vec<_> = self.scheduled.lock().drain(..).collect();
+        if previous.is_some() || !queued.is_empty() {
+            self.generation.fetch_add(1, Ordering::Release);
+            self.fresh.notify_all();
+        }
+        drop(previous);
+        drop(queued);
+    }
+
     /// El compositor elige la imagen por su PTS en el mismo tick para ambos lienzos.
     pub fn schedule(&self, at: Instant, frame: PixelBuffer) {
         let mut queue = self.scheduled.lock();
@@ -283,5 +296,27 @@ mod window_tests {
         // Cerrada y sin nada con que buscarla, o con la aplicación cerrada: nada todavía.
         assert_eq!(resolve_window(7, None, "", "", &now), None);
         assert_eq!(resolve_window(7, None, "League of Legends", "LeagueClientUx", &open(&[(10, "Notas", "editor")])), None);
+    }
+
+    #[test]
+    fn clearing_frame_slot_removes_frame_and_bumps_generation() {
+        let slot = super::FrameSlot::default();
+        let g0 = slot.generation();
+        slot.clear();
+        assert_eq!(slot.generation(), g0);
+        let frame = platform::frame::PixelBufferMut::new(
+            4,
+            4,
+            platform::frame::PixelFormat::Bgra,
+            platform::frame::ColorMatrix::Bt709,
+        )
+        .unwrap()
+        .finish();
+        slot.publish(frame);
+        let g1 = slot.generation();
+        assert!(g1 > g0 && slot.get().is_some());
+        slot.clear();
+        assert!(slot.generation() > g1);
+        assert!(slot.get().is_none());
     }
 }

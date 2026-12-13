@@ -5037,9 +5037,34 @@ impl Dock {
                 tool("dest-config", IconName::Settings2, tr("Configurar destinos", "Set up destinations"))
                     .on_click(on(main, |m, _: &ClickEvent, window, cx| settings::open(m, window, cx))),
             );
-        let rows: Vec<_> =
-            m.config.destinations.iter().enumerate().map(|(ix, d)| self.destination_row(ix, d, m, cx)).collect();
-        panel("Destinos", "Destinations", actions, v_flex().size_full().p_1().overflow_y_scrollbar().children(rows), cx)
+        let rows: Vec<_> = m
+            .config
+            .destinations
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| d.enabled || !d.key.trim().is_empty())
+            .map(|(ix, d)| self.destination_row(ix, d, m, cx))
+            .collect();
+        let body = if rows.is_empty() {
+            v_flex()
+                .size_full()
+                .items_center()
+                .justify_center()
+                .gap_2()
+                .p_3()
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(tr("Sin destinos configurados", "No destinations configured")))
+                .child(
+                    Button::new("dest-empty-config")
+                        .outline()
+                        .xsmall()
+                        .label(tr("Configurar destinos", "Set up destinations"))
+                        .on_click(on(main, |m, _: &ClickEvent, window, cx| settings::open(m, window, cx))),
+                )
+                .into_any_element()
+        } else {
+            v_flex().size_full().p_1().overflow_y_scrollbar().children(rows).into_any_element()
+        };
+        panel("Destinos", "Destinations", actions, body, cx)
     }
 
     /// `hold`: fracción rellena del botón de emisión, que se mantiene pulsado.
