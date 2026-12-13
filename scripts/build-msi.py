@@ -35,10 +35,10 @@ def build_msi(version: str, root: pathlib.Path) -> pathlib.Path:
         )
         msilib.add_tables(db, msilib.sequence)
 
-        # x64 per-user MSI (no UAC elevation required)
+        # x64 per-user MSI (2 = compressed, 8 = no elevated privileges required)
         summary = db.GetSummaryInformation(10)
         summary.SetProperty(msilib.PID_TEMPLATE, "x64;1033")
-        summary.SetProperty(msilib.PID_WORDCOUNT, 2)
+        summary.SetProperty(msilib.PID_WORDCOUNT, 2 | 8)
         summary.SetProperty(msilib.PID_COMMENTS, "RustLive - Native live streaming app for Windows")
         summary.Persist()
         del summary
@@ -48,7 +48,6 @@ def build_msi(version: str, root: pathlib.Path) -> pathlib.Path:
             "Property",
             [
                 ("UpgradeCode", UPGRADE_CODE),
-                ("ALLUSERS", "0"),
                 ("MSIINSTALLPERUSER", "1"),
                 ("ARPPRODUCTICON", "AppIcon.ico"),
                 ("ARPURLINFOABOUT", "https://github.com/RonalSM/RustLive"),
@@ -66,13 +65,13 @@ def build_msi(version: str, root: pathlib.Path) -> pathlib.Path:
         cab = msilib.CAB("rustlive")
         feature = msilib.Feature(db, "MainFeature", "RustLive", "RustLive", 1, directory="INSTALLFOLDER")
 
-        root_dir = msilib.Directory(db, cab, None, "TARGETDIR", "SourceDir", "SourceDir")
-        local_appdata = msilib.Directory(db, cab, root_dir, "LocalAppDataFolder", "LocalAppDataFolder", ".")
-        programs = msilib.Directory(db, cab, local_appdata, "LocalProgramsFolder", "Programs", "Programs")
-        install_dir = msilib.Directory(db, cab, programs, "INSTALLFOLDER", "RustLive", "RustLive")
+        root_dir = msilib.Directory(db, cab, None, ".", "TARGETDIR", "SourceDir")
+        local_appdata = msilib.Directory(db, cab, root_dir, ".", "LocalAppDataFolder", ".")
+        programs = msilib.Directory(db, cab, local_appdata, "Programs", "LocalProgramsFolder", "Programs")
+        install_dir = msilib.Directory(db, cab, programs, "RustLive", "INSTALLFOLDER", "RustLive")
 
-        prog_menu = msilib.Directory(db, cab, root_dir, "ProgramMenuFolder", "ProgramMenuFolder", ".")
-        menu_dir = msilib.Directory(db, cab, prog_menu, "ApplicationProgramsFolder", "RustLive", "RustLive")
+        prog_menu = msilib.Directory(db, cab, root_dir, ".", "ProgramMenuFolder", ".")
+        menu_dir = msilib.Directory(db, cab, prog_menu, "RustLive", "ApplicationProgramsFolder", "RustLive")
 
         # Main files component (HKCU keypath for per-user MSI)
         install_dir.start_component("MainExecutable", feature=feature, flags=256)
@@ -136,17 +135,28 @@ def build_msi(version: str, root: pathlib.Path) -> pathlib.Path:
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
-    # Verify MSI opens cleanly and lists expected files
+    # Verify MSI opens cleanly and all Directory references are valid
     verify_db = msilib.OpenDatabase(str(msi_path), msilib.MSIDBOPEN_READONLY)
-    view = verify_db.OpenView("SELECT FileName FROM File")
-    view.Execute(None)
-    files = []
-    while True:
-        rec = view.Fetch()
-        if not rec:
-            break
-        files.append(rec.GetString(1))
-    view.Close()
+    def query_col(sql: str) -> list[str]:
+        v = verify_db.OpenView(sql)
+        v.Execute(None)
+        out = []
+        while True:
+            r = v.Fetch()
+            if not r:
+                break
+            out.append(r.GetString(1))
+        v.Close()
+        return out
+
+    dirs = set(query_col("SELECT Directory FROM Directory"))
+    for req in ("TARGETDIR", "LocalAppDataFolder", "INSTALLFOLDER", "ProgramMenuFolder", "ApplicationProgramsFolder"):
+        assert req in dirs, f"Missing Directory {req}: {dirs}"
+    for tbl, col in [("Feature", "Directory_"), ("Component", "Directory_"), ("Shortcut", "Directory_"), ("RemoveFile", "DirProperty")]:
+        for val in query_col(f"SELECT {col} FROM {tbl}"):
+            if val:
+                assert val in dirs, f"{tbl}.{col} references unknown Directory {val}: {dirs}"
+    files = query_col("SELECT FileName FROM File")
     verify_db.Close()
     assert any("RustLive.exe" in f for f in files), f"RustLive.exe missing in MSI: {files}"
 
